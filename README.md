@@ -1,0 +1,49 @@
+# TikTidy
+
+Review TikTok reposts, published videos, likes and favorites in one desktop panel. Select a batch, preview its videos, export metadata and simulate the operation before changing anything.
+
+**[Install TikTidy for Tampermonkey](https://raw.githubusercontent.com/notapples/tiktidy/main/TikTidy.user.js)** · [Safety and privacy](SECURITY.md) · [Troubleshooting](docs/troubleshooting.md) · [Test results](docs/testing.md)
+
+**0.1.0 · Experimental preview.** All five actions passed tests on simulated pages. Live inspection was read-only. Real account changes and compatibility with every TikTok layout remain unverified.
+
+> **Before scanning**
+>
+> TikTok's [US terms, section 3.4](https://in.tiktok.com/legal/page/us/terms-of-service/en) require written approval for automated extraction and export. Even a dry run uses a scan. Check the terms where you live and use TikTidy only with the required permission. TikTok can restrict account access. If you lack permission, use TikTok’s own manual controls.
+
+![TikTidy with three selected reposts, one exclusion and dry run enabled on a synthetic profile](docs/library.png)
+
+*The screenshots use local test fixtures. [Review deletion](docs/review.png) · [Compact light theme](docs/compact.png)*
+
+## Install
+
+1. Install [Tampermonkey](https://www.tampermonkey.net/) in a desktop browser. Brave is the primary target. On Chromium browsers, check [Allow User Scripts](https://www.tampermonkey.net/faq.php?q=Q209) if the launcher is missing.
+2. Use the install link above and confirm installation in Tampermonkey. For a local copy, select **Create a new script** in Tampermonkey, replace the entire editor contents with [TikTidy.user.js](TikTidy.user.js) and save. Only one file is required.
+3. Open [TikTok](https://www.tiktok.com/) in English, sign in normally and visit your own profile. Refresh an already open page. Click the pink and teal launcher near the bottom right.
+
+No subscription, setup server, API keys, build tools or additional accounts are needed. Tampermonkey manages script updates from the raw GitHub file according to your update settings.
+
+## Review a batch
+
+| Section | Available action | Check before starting |
+| --- | --- | --- |
+| Reposts | Remove reposts | TikTok must expose your repost grid and a definite removal state. |
+| My Posts | Make private or delete | **Make private** sets the audience to **Only you**. Switching actions clears the selection. |
+| Likes | Unlike | The target video's own control must show a current like. |
+| Favorites | Remove favorites | This can affect collections. A collection label can filter videos where visible. |
+
+1. Choose a section and scan. TikTidy opens the corresponding profile tab and scrolls. The count covers discovered video IDs. A loading stall can leave a partial list.
+2. Search captions, creators or IDs. Combine filters for event date, age, creator, hashtags, caption, audience, pin status, duration, views and engagement. Unknown values do not satisfy filters. **Keep newest** protects ties and requires reliable dates throughout the discovered list. Publication dates never stand in for repost, like or favorite dates.
+3. Select or invert the visible results. Exclusions survive **Select all** until reset. A changed filter can reveal earlier selections again. **Review** always shows the exact targets in the current filter. Click a cover to preview the video or use the arrow to open the original.
+4. Keep **Dry run** enabled first. It simulates the reviewed IDs without opening action pages or changing account controls. A live run may skip items or encounter unsupported controls.
+5. To proceed with an authorized change, turn off **Dry run**, review the account, action, count and list again, then confirm. For deletion, type **DELETE**. Recovery after deletion can be limited or unavailable. **CSV and JSON contain metadata only. Save any actual videos you need separately.**
+
+Keep the tab open and active. Drag the title bar to move the panel. Minimize to keep working or press **Alt + Shift + X** in the main tab to stop. **Pause** aborts outstanding waits. A change already sent to TikTok cannot be recalled. Check **Activity** for results and manually review anything marked uncertain. After a refresh, unfinished work requires a fresh review and confirmation.
+
+## Scope and privacy
+
+- The script reads visible website controls. No backend, cookie access, authentication tokens, telemetry or remote code dependencies. TikTok still serves its own pages, covers and [embedded previews](https://developers.tiktok.com/docs/en/embed-player).
+- Tampermonkey stores preferences and separate progress and history per account handle. **Settings → Clear local data** removes the current account’s saved work and resets shared preferences. Previously downloaded files stay on disk.
+- TikTidy operates on profile videos and their viewers. It does not automate the Studio table, photo posts, drafts or collection folders. Missing tabs, unsupported languages, blocked frames and ambiguous buttons may prevent action. Web Locks coordinate tabs in one browser profile only.
+- [Scanner details](docs/scanning.md) · [Action checks](docs/controls.md) · [Research and limitations](docs/research.md) · [Development](CONTRIBUTING.md) · [Release notes](CHANGELOG.md)
+
+MIT © notapples. Independent project with no TikTok affiliation.

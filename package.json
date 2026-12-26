@@ -1,0 +1,21 @@
+{
+  "name": "tiktidy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local review and guarded batch operations for TikTok on desktop",
+  "license": "MIT",
+  "author": "notapples",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check && node --check TikTidy.user.js",
+    "test": "node --test test/*.test.mjs",
+    "browser": "node test/browser.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "playwright-core": "1.58.2"
+  }
+}

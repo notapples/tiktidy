@@ -1,0 +1,32 @@
+# Recognizing TikTok controls
+
+The [action adapter](../src/actions.js) targets TikTok's **English desktop video viewer**. This is a list of conditions the code checks, not a claim of compatibility with every TikTok rollout. The [desktop research notes](research.md) cover platform restrictions, reference tools and metadata.
+
+Read-only inspection in Brave showed a profile tile opening a viewer with a video-like toggle and separate comment-like buttons. One signed-in layout exposed only a number on the apparent Favorites control. A number cannot establish whether the viewer has saved that post. The inspection did not establish the HTML attributes of every control, and no live account changes were tested. Owner privacy and delete flows in particular need validation with a consenting test account.
+
+## Scope and evidence
+
+The viewer must be on the exact reviewed creator and video ID. For a missing toggle on a direct page, TikTidy can try the matching profile tile before any possible change. Account guards, unexpected dialogs and post-click failures never trigger that fallback. Cinema can render neighboring posts. If cinema rows exist, the adapter uses only the row with that ID. In a standalone viewer, it checks the video ID, creator or canonical link, rejecting conflicts. A stale dialog, missing identity, mismatched owner, disabled target or ambiguous control can block the action. Checks run again before clicks.
+
+| Action | Required evidence before changing anything | What counts as a change |
+| --- | --- | --- |
+| Remove repost | An explicit removal label on a recognized repost control, including a Share menu item, or the paired cinema markers with the viewer's own repost label. A new confirmation must explicitly ask about repost removal, with distinct Remove and Cancel buttons. | A switch to the inactive control. The cinema tag path can also accept a new removal notice with both markers gone. A refreshed page must show an inactive control. |
+| Unlike | A pressed video-like control or an explicit unlike label. Compact counts only help identify a pressed toggle inside the matching cinema row. | The video control becomes inactive and the refreshed view confirms it. |
+| Remove favorite | Recognizable favorite control with a pressed state or explicit removal label. | The control switches to its inactive state and remains inactive in the refreshed view. |
+| Make private | The signed-in account owns the video, the post privacy picker exposes a known audience and the menu has a unique Only you option. | Select Only you, check the picker, submit Done or Save, then reopen the post and read Only you again. If TikTok moves the post to a different grid, the adapter may lose access and report an uncertain outcome. |
+| Delete | The signed-in account owns the video. A newly opened video menu contains a specific delete action. The dialog must refer to post or video deletion and include TikTok's dedicated confirmation button. | The dialog closes, a new explicit deletion receipt appears and the refreshed video reports unavailable. Navigation away or a disappearing tile alone cannot prove deletion. |
+
+When an action might already have reached TikTok, check the video manually before taking further action. This includes cancellation after a click, an unexpected redirect and a missing success message. **Never click the same toggle again just to see whether the first click worked.**
+
+## Implementation references
+
+These public observations informed the choice of candidate controls. They do not provide a stable TikTok API. The adapter has its own state checks, ownership rules and tests.
+
+- [Entity0303's selector notes](https://github.com/Entity0303/tiktok-repost-cleaner/blob/main/src/selectors.js) and [Mevmer's userscript](https://github.com/Mevmer/tiktok-unrepost/blob/main/tiktok-unrepost.user.js) describe inline and Share-menu repost variants. [Eldella's viewer observations](https://github.com/eldella/Tik-Tok-repost-remove/blob/main/content.js) document neighboring cinema rows, IDs and repost tags.
+- [TikTok's Like guide](https://support.tiktok.com/en/using-tiktok/exploring-videos/liking?lang=en) explains the toggle. [TikTok Control Panel](https://greasyfork.org/en/scripts/593768-tiktok-control-panel/code) and [TikTok Bulk Unfavorite](https://greasyfork.org/en/scripts/606448-tiktok-bulk-unfavorite/code) identify candidate icon hooks. Color and keyboard focus alone carry no information about account state here.
+- [An older viewer privacy workflow](https://gist.github.com/slavinskiyboris/5524dab697ab321b71ccb265d525e0b9) describes the audience picker. [A desktop privacy project](https://github.com/usama8742/tiktok-bulk-privacy-manager/blob/main/privacy_manager.py) illustrates how owner-menu triggers vary.
+- [A historical delete workflow](https://gist.github.com/alejandrade/5f2c9bea835b4b80e3fd4532ff2736ad) and [a separate project's cinema-mode notes](https://github.com/XSparter/toksweep/blob/main/docs/how-it-works.md) describe different menus. TikTok's [deletion guide](https://support.tiktok.com/en/using-tiktok/creating-videos/editing-posting-and-deleting?lang=en) explains removal and recovery eligibility.
+
+## Verifying a layout change
+
+Run `node --test test/actions.test.mjs` after `npm ci`. These tests use local HTML fixtures, simulated clicks and simulated reloads. Add a matching positive fixture and a nearby negative case for every new control. Include a sign-out, another post and a contradictory state where relevant. Keep account data, signed URLs and real page captures out of the repository.
