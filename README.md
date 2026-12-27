@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/project-logo.png" width="128" alt="TikTidy logo">
+</p>
+
 # TikTidy
 
 Review TikTok reposts, published videos, likes and favorites in one desktop panel. Select a batch, preview its videos, export metadata and simulate the operation before changing anything.
