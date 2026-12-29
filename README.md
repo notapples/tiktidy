@@ -6,7 +6,7 @@
 
 Review TikTok reposts, published videos, likes and favorites in one desktop panel. Select a batch, preview its videos, export metadata and simulate the operation before changing anything.
 
-**[Install TikTidy for Tampermonkey](https://raw.githubusercontent.com/notapples/tiktidy/main/TikTidy.user.js)** · [Safety and privacy](SECURITY.md) · [Troubleshooting](docs/troubleshooting.md) · [Test results](docs/testing.md)
+**[Install TikTidy for Tampermonkey/Violentmonkey](https://raw.githubusercontent.com/notapples/tiktidy/main/TikTidy.user.js)** · [Safety and privacy](SECURITY.md) · [Troubleshooting](docs/troubleshooting.md) · [Test results](docs/testing.md)
 
 **0.1.0 · Experimental preview.** All five actions passed tests on simulated pages. Live inspection was read-only. Real account changes and compatibility with every TikTok layout remain unverified.
 
@@ -20,8 +20,8 @@ Review TikTok reposts, published videos, likes and favorites in one desktop pane
 
 ## Install
 
-1. Install [Tampermonkey](https://www.tampermonkey.net/) in a desktop browser. Brave is the primary target. On Chromium browsers, check [Allow User Scripts](https://www.tampermonkey.net/faq.php?q=Q209) if the launcher is missing.
-2. Use the install link above and confirm installation in Tampermonkey. For a local copy, select **Create a new script** in Tampermonkey, replace the entire editor contents with [TikTidy.user.js](TikTidy.user.js) and save. Only one file is required.
+1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/) in a desktop browser. Brave is the primary target. On Chromium browsers using Tampermonkey, check [Allow User Scripts](https://www.tampermonkey.net/faq.php?q=Q209) if the launcher is missing.
+2. Use the install link above and confirm installation in Tampermonkey/Violentmonkey. For a local copy, create a new script in Tampermonkey/Violentmonkey, replace the entire editor contents with [TikTidy.user.js](TikTidy.user.js) and save. Only one file is required.
 3. Open [TikTok](https://www.tiktok.com/) in English, sign in normally and visit your own profile. Refresh an already open page. Click the pink and teal launcher near the bottom right.
 
 No subscription, setup server, API keys, build tools or additional accounts are needed. Tampermonkey manages script updates from the raw GitHub file according to your update settings.
@@ -46,7 +46,7 @@ Keep the tab open and active. Drag the title bar to move the panel. Minimize to 
 ## Scope and privacy
 
 - The script reads visible website controls. No backend, cookie access, authentication tokens, telemetry or remote code dependencies. TikTok still serves its own pages, covers and [embedded previews](https://developers.tiktok.com/docs/en/embed-player).
-- Tampermonkey stores preferences and separate progress and history per account handle. **Settings → Clear local data** removes the current account’s saved work and resets shared preferences. Previously downloaded files stay on disk.
+- Your userscript manager (Tampermonkey/Violentmonkey) stores preferences and separate progress and history per account handle. **Settings → Clear local data** removes the current account’s saved work and resets shared preferences. Previously downloaded files stay on disk.
 - TikTidy operates on profile videos and their viewers. It does not automate the Studio table, photo posts, drafts or collection folders. Missing tabs, unsupported languages, blocked frames and ambiguous buttons may prevent action. Web Locks coordinate tabs in one browser profile only.
 - [Scanner details](docs/scanning.md) · [Action checks](docs/controls.md) · [Research and limitations](docs/research.md) · [Development](CONTRIBUTING.md) · [Release notes](CHANGELOG.md)
 
