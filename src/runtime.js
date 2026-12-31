@@ -162,13 +162,15 @@ class Site {
     assertTarget(item,action,account);
     const guard = () => this.guard(signal,true);
     const detail = () => this.open(item.url, signal);
-    const source = {unlike:'likes',unrepost:'reposts',unfavorite:'favorites'}[action];
+    const source = sectionOf(action)==='posts' ? null : sectionOf(action);
+    const saveTo = source==='reposts' ? action : null;
+    if (saveTo) action='unrepost';
     const cinema = () => this.cinema(item,signal,source || 'posts');
     let sent = false;
     const attempt = async load => {
       const doc=await load();
       guard();
-      return performAction({doc,item,action,account,signal,guard,
+      return performAction({doc,item,action,saveTo,account,signal,guard,
         commit:()=>{ commit();sent=true; },refresh:action==='private'?cinema:detail});
     };
     try {

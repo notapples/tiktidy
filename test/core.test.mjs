@@ -525,3 +525,38 @@ test('only a missing toggle before a possible change can switch to the profile v
   await assert.rejects(site.perform(args),{code:'dialog'});
   assert.equal(fallbacks,1);assert.equal(commits,2);
 });
+
+test('saved reposts survive recovery and history cleanup, scoped to one account',async()=>{
+  const db=memory(),journal=new Journal(user,db);
+  const repostedAt='2025-03-19T12:00:00.000Z';
+  const items=[video(1,'alice',{repostedAt,caption:'private',thumbnail:'signed'}),video(2)];
+  await batch({journal,items,action:'archive',dryRun:true}).run();
+  assert.deepEqual(journal.savedReposts(),[]);
+  journal.create('collect',false,items);
+  const recovery=journal.recovery();
+  assert.equal(recovery.head.action,'collect');
+  assert.equal(recovery.items[0].repostedAt,repostedAt);
+  await batch({journal,items:recovery.items,recovery,action:recovery.head.action,perform:options=>{
+    assert.ok(journal.savedReposts().some(x=>x.id===options.item.id));
+    return successful(options);
+  }}).run();
+  assert.equal(journal.results(journal.history[0])[0].repostedAt,repostedAt);
+  journal.saveRepost(video(1,'alice'));
+  journal.clearHistory();
+  const rows=journal.savedReposts();
+  assert.equal(rows.length,2);
+  assert.ok(rows.every(x=>Date.parse(x.savedAt) && !x.caption && !x.thumbnail));
+  assert.equal(rows.find(x=>x.id==='1').repostedAt,repostedAt);
+  assert.equal(rows.find(x=>x.id==='2').repostedAt,null);
+  assert.deepEqual(new Journal('other',db).savedReposts(),[]);
+  journal.clear();
+  assert.deepEqual(journal.savedReposts(),[]);
+});
+test('an unverified link write stops a protected removal before any account action',async()=>{
+  const db=memory(),journal=new Journal(user,db);
+  const put=db.put;
+  db.put=(key,value)=>{if (!key.includes(':repost-')) put(key,value);};
+  let called=false;
+  await assert.rejects(batch({journal,action:'archive',perform:()=>{called=true;}}).run(),{code:'storage'});
+  assert.equal(called,false);
+});

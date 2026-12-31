@@ -1,8 +1,7 @@
 // ==UserScript==
 // @name         TikTidy
 // @namespace    https://github.com/notapples/tiktidy
-// @version      0.1.1
-// @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAGFBMVEX///8qzsYpzsb+OF7/OF4qzcb/N14qzsXmPAprAAAAAXRSTlMAQObYZgAAARNJREFUWMPtVssOwyAMS5ss+/8/3lS1HZAnMGk74FNbEc/YhAxgYeGPsB3YzzekDGT9xZAqJ0KFYMv/fi2hIsjWlwxfUwCjHgA8PvVvBrxxr5afcvmiXN1FoCzGLgHKds9PPCkAU/UKQZ+DZDrYCNjLDN3t6gLOU/Rs69F0sCZ41OdQLGZBqQs4mlk/s9RwskFgdwG7Ee4xAfkR7mF9RWCfIfY7Nz5DOQE2wZWRuAbIiVATYGw3FKDUd3Uh+9tNO2j5HUaIioCwCxUBbPidjtB3MJfATISWg/FFOhshTEZYKRiJsHR5cBbefctydW4WUgMUT9xHIBDOwuh/TVQfacgMY5wTAN6lnJ3mULo/Ur+w8Du8ABmkEzQ2jxBnAAAAAElFTkSuQmCC
+// @version      0.2.0
 // @description  Review and manage TikTok reposts, posts, likes and favorites locally, with dry runs and verified batch actions.
 // @author       notapples
 // @license      MIT
@@ -23,8 +22,8 @@
 (() => {
 'use strict';
 if (window.top !== window.self) return;
-const VERSION = "0.1.1";
-const STYLES = ":host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147483646!important;pointer-events:none!important;display:block!important}\n*{box-sizing:border-box}\n.shell{\n  --bg:#17181b;--field:#202125;--lift:#2a2b30;--hover:#25262a;--fg:#f6f6f7;--sub:#aeafb8;\n  --line:#303136;--accent:#ff4167;--primary:#db1745;--active:#ff5b7c;--good:#56dacf;\n  --tint:#331f29;--alert:#ffcc8a;--note:#30291f;--ring:#60d9dc;\n  color-scheme:dark;color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif;\n  text-align:left;direction:ltr;letter-spacing:normal;-webkit-font-smoothing:antialiased;\n}\n.shell[data-theme=light]{\n  --bg:#fff;--field:#f6f6f8;--lift:#e8e9ed;--hover:#f4f4f6;--fg:#18191e;--sub:#61626e;\n  --line:#e5e6ea;--active:#ca103e;--good:#00756a;--tint:#fff0f3;--alert:#854608;--note:#fff5e7;--ring:#02787b;color-scheme:light\n}\n.dock,.panel{pointer-events:auto;position:fixed;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 32px #0003,0 24px 80px #0003}\n.panel{width:min(784px,calc(100vw - 28px));height:min(686px,calc(100dvh - 32px));max-height:calc(100vh - 16px);display:flex;flex-direction:column;overflow:hidden;border-radius:18px;isolation:isolate;container-type:inline-size}\n.panel:focus{outline:none}\n.dock{bottom:28px;right:24px;display:flex;align-items:center;gap:3px;border-radius:30px;padding:3px}\n.dock .launch{height:40px;min-width:40px;padding:7px;border-radius:24px}\n.miniCount{font-size:12px;padding-right:5px}\n.dock .tool{color:var(--active)}\nbutton,input,select,a{font:inherit;color:inherit;letter-spacing:inherit;outline-offset:2px}\nbutton,a,select,input[type=checkbox],.switch{cursor:pointer}\nbutton:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.list:focus-visible{outline:2px solid var(--ring)}\nbutton,a,.inline,.heading,.bar,.bottom,.pair,.bulk,.searchline,.bounds,.row,.progressHead,.notice,.footnote,.views,.search,.switch{display:flex;align-items:center;gap:9px;min-width:0}\nbutton,a{background:none;border:0;text-decoration:none;font-size:13px;font-weight:600;justify-content:center;gap:7px;white-space:nowrap;padding:0 12px;min-height:34px;border-radius:9px;transition:color .14s,background .14s}\nbutton:hover,a.tool:hover{background:var(--lift);color:var(--fg)}\nbutton:disabled{opacity:.45;pointer-events:none}\nbutton:active:not(:disabled){transform:translateY(1px)}\na:not(.tool){display:inline-flex;color:var(--good);font-weight:500;gap:4px;padding:0;min-height:0;font-size:inherit}\na:not(.tool):hover{text-decoration:underline}\n.tool{width:32px;min-height:32px;padding:0;color:var(--sub);flex:none}\nsvg{flex:none;display:block}\ninput,select{background:var(--field);border:1px solid var(--line);min-height:36px;font-weight:400;font-size:13px;padding:6px 10px;border-radius:9px;min-width:0}\ninput::placeholder{color:var(--sub);opacity:.9}\nselect{font-weight:500;max-width:100%;padding-right:8px}\ninput[type=checkbox]{width:16px;height:16px;min-height:0;accent-color:var(--primary);margin:0;flex:none}\ninput[type=checkbox]:disabled{cursor:default}\ninput[name=confirm]{width:108px;font-weight:600;letter-spacing:.08em}\ninput:disabled,select:disabled{opacity:.5}\n.primary,.danger{background:var(--primary);color:white;min-height:37px;padding:0 17px}\n.primary:hover,.danger:hover{background:#c4103a;color:white}\n.big{min-height:42px;padding:0 20px;font-size:14px}\n.outline{border:1px solid var(--line);background:var(--field)}\n.tinted,.tinted:hover{color:var(--active);background:var(--tint)}\n.quiet,.text,.muted,.views{color:var(--sub)}\n.text{font-size:12px;min-height:28px;padding:0 8px}\n.small{font-size:12px}\nh2,h3,strong,p{margin:0;line-height:1.4}\nh2{font-size:20px;letter-spacing:-.45px;font-weight:700}\nh3{font-size:16px;letter-spacing:-.2px;font-weight:650}\nstrong{font-weight:600}\np{overflow-wrap:anywhere}\n.spacer{flex:1 1 auto}\n.grow{flex:1 1 0;min-height:0}\n.stack{display:flex;flex-direction:column;gap:5px}\n.bar{padding:11px 16px 10px 22px;gap:5px;cursor:move;touch-action:none;user-select:none}\n.brand{font-size:18px;letter-spacing:-.65px;font-weight:750;margin-right:8px}\n.identity{font-size:12px;line-height:1.4;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:1px solid var(--line);padding-left:13px}\nnav{display:flex;gap:22px;padding:0 24px;border-bottom:1px solid var(--line);overflow:auto;scrollbar-width:none;flex:none}\n.tab{color:var(--sub);position:relative;border-radius:0;height:43px;padding:0 2px;min-width:max-content;font-weight:550;outline-offset:-3px}\n.tab:hover,.active{background:none;color:var(--fg)}\n.tab.active::after{content:\"\";position:absolute;inset:auto 0 0;height:2px;background:var(--accent);border-radius:3px}\n.tab.active svg{color:var(--active)}\n.heading{padding:18px 24px 14px;gap:8px;flex:none}\n.count,.badge{background:var(--lift);border-radius:7px;color:var(--sub);font-size:12px;font-weight:600;padding:3px 7px;font-variant-numeric:tabular-nums}\n.notice,.footnote{padding:10px 13px;font-size:12.5px;line-height:1.5;border-radius:10px;color:var(--sub);background:var(--field);margin:0 24px 14px;overflow-wrap:anywhere}\n.notice svg,.footnote svg{flex-shrink:0}\n.notice.error{background:var(--note);color:var(--alert);margin-top:10px}\n.footnote{padding:13px 16px;margin-bottom:20px;gap:12px}\n.footnote>svg{color:var(--good)}\n.footnote strong{color:var(--fg)}\n.center{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:13px;overflow:auto;padding:24px}\n.center p{max-width:340px;margin-bottom:7px;line-height:1.55}\n.center>.muted{max-width:450px}\n.emptyMark{width:66px;height:66px;display:grid;place-items:center;background:var(--field);border:1px solid var(--line);border-radius:20px;color:var(--active);margin-bottom:3px}\n.searchline{padding:0 24px;gap:10px}\n.searchline button,.searchline select{height:37px}\n.search{gap:9px;padding:0 12px;color:var(--sub);background:var(--field);border:1px solid var(--line);border-radius:9px;flex:1}\n.search:focus-within{border-color:var(--ring)}\n.search input{padding:0;color:var(--fg);background:none;border:0;flex:1;min-height:35px;outline:none}\n.bulk{padding:9px 24px 8px 16px;gap:3px}\n.list,.scroller{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--lift) transparent}\n.list{border-top:1px solid var(--line);outline-offset:-3px;overflow-anchor:none}\n.canvas{position:relative}\n.slot{position:absolute;width:100%}\n.row{padding:8px 18px 8px 24px;height:70px;gap:13px;position:relative;isolation:isolate}\n.row:after{content:\"\";position:absolute;inset:auto 24px 0;height:1px;background:var(--line);z-index:-1}\n.row:last-child:after{display:none}\n.row:hover{background:var(--hover)}\n.chosen,.chosen:hover{background:var(--tint)}\n.locked .copy,.locked .cover{opacity:.52}\n.cover{width:41px;height:52px;border-radius:7px;background:var(--lift);flex:none;padding:0;position:relative;overflow:hidden;color:white}\n.cover img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}\n.cover svg{position:relative;fill:white;stroke:white;filter:drop-shadow(0 1px 3px #0009)}\n.cover:hover svg{scale:1.15}\n.copy{flex:1;min-width:0;display:grid;gap:4px}\n.copy strong,.copy span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}\n.copy strong{font-size:14px;unicode-bidi:plaintext}\n.copy span,.views{font-size:12px;color:var(--sub)}\n.views{font-variant-numeric:tabular-nums;gap:6px}\n.row .tool+.tool{margin-left:-11px}\n.row [aria-pressed=true]{color:var(--good)}\n.bottom{gap:14px;padding:15px 24px;border-top:1px solid var(--line);flex:none;background:var(--bg)}\n.selection{gap:1px;font-variant-numeric:tabular-nums}\n.switch{position:relative;white-space:nowrap;font-weight:500;font-size:13px}\n.switch input{opacity:0;position:absolute}\n.track{display:block;width:32px;height:19px;padding:3px;background:#72747d;border-radius:20px;transition:background .16s}\n.track:before{content:\"\";display:block;width:13px;height:13px;background:white;box-shadow:0 1px 2px #0003;border-radius:50%;transition:transform .16s}\n.switch input:checked+.track{background:#008a83}\n.switch input:checked+.track:before{transform:translateX(13px)}\n.switch input:focus-visible+.track{outline:2px solid var(--ring);outline-offset:2px}\n.actionLabel{font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid var(--line)}\n.settings,.form{padding:4px 24px 24px;display:flex;flex-direction:column;gap:15px}\n.settings h3,.form h3{font-size:14px;margin-top:7px}\n.settings .muted,.form .stack,.form .inline{font-size:13px}\n.pair{justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}\n.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}\n.bounds{display:grid;grid-template-columns:1.1fr 1fr 1fr;font-size:13px}\n.review{display:flex;flex-direction:column;gap:7px;padding:0 24px 15px}\n.review .notice{margin:4px 0 0}\n.preview{display:grid;grid-template-columns: minmax(200px,45%) 1fr;gap:24px;padding:4px 24px 24px}\n.preview iframe{width:100%;height:100%;min-height:360px;max-height:570px;border:none;background:black;border-radius:12px}\n.preview .notice{margin:10px 0}\n.preview .pair{overflow-wrap:anywhere}\n.history{width:calc(100% - 32px);padding:15px 8px;margin:0 16px;text-align:left;border-bottom:1px solid var(--line);border-radius:5px;font-weight:400}\n.badge.success,.badge.simulated{color:var(--good)}\n.badge.failed,.badge.uncertain{color:var(--active)}\n.progress{padding:32px clamp(20px,8%,80px);gap:22px;font-variant-numeric:tabular-nums}\n.progressHead{width:100%;font-size:18px}\nprogress{width:100%;height:8px;accent-color:var(--accent);border:0;border-radius:8px;background:var(--field);overflow:hidden}\nprogress::-webkit-progress-bar{background:var(--field)}\nprogress::-webkit-progress-value{background:var(--accent)}\n.metrics{display:grid;grid-template-columns:repeat(4,1fr);width:100%;padding:13px 0}\n.metrics strong{font-size:23px}\n.spinner{width:32px;height:32px;border:3px solid var(--lift);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}\n@keyframes spin{to{transform:rotate(360deg)}}\n@container (max-width:620px){\n  nav{gap:18px;padding:0 14px}\n  .heading,.searchline,.row,.bottom,.bar,.form,.settings{padding-left:14px;padding-right:14px}\n  .bulk{padding-left:6px;padding-right:12px;overflow-x:auto;scrollbar-width:thin}\n  .bulk>*{flex-shrink:0}\n  .bulk .small,.row .views,.tab svg,.actionLabel{display:none}\n  .notice,.footnote{margin-left:14px;margin-right:14px}\n  .row{gap:8px}\n  .bottom{flex-wrap:wrap;gap:8px}\n  .bottom .spacer{min-width:0}\n  .bottom .primary{margin-left:auto}\n  .bottom:has(select[name=action]) .selection{flex-basis:100%;flex-direction:row;align-items:center;gap:10px}\n  .searchline{flex-wrap:wrap;gap:7px}\n  .searchline .search{flex-basis:100%}\n  .searchline select{flex:1}\n  .preview{display:flex;flex-direction:column}\n  .heading{flex-wrap:wrap}\n  .heading button{padding:0 8px}\n  .fields{grid-template-columns:1fr}\n  .history{flex-wrap:wrap;white-space:normal}\n  .switch{white-space:normal}\n}\n@media(max-height:500px){\n  .panel{overflow:auto}\n  .grow{min-height:180px}\n  .bar,.bottom{padding-top:6px;padding-bottom:6px}\n}\n@media(prefers-reduced-motion:reduce){*,:before{animation:none!important;transition:none!important}}";
+const VERSION = "0.2.0";
+const STYLES = ":host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147483646!important;pointer-events:none!important;display:block!important}\n*{box-sizing:border-box}\n.shell{\n  --bg:#17181b;--field:#202125;--lift:#2a2b30;--hover:#25262a;--fg:#f6f6f7;--sub:#aeafb8;\n  --line:#303136;--accent:#ff4167;--primary:#db1745;--active:#ff5b7c;--good:#56dacf;\n  --tint:#331f29;--alert:#ffcc8a;--note:#30291f;--ring:#60d9dc;\n  color-scheme:dark;color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif;\n  text-align:left;direction:ltr;letter-spacing:normal;-webkit-font-smoothing:antialiased;\n}\n.shell[data-theme=light]{\n  --bg:#fff;--field:#f6f6f8;--lift:#e8e9ed;--hover:#f4f4f6;--fg:#18191e;--sub:#61626e;\n  --line:#e5e6ea;--active:#ca103e;--good:#00756a;--tint:#fff0f3;--alert:#854608;--note:#fff5e7;--ring:#02787b;color-scheme:light\n}\n.dock,.panel{pointer-events:auto;position:fixed;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 32px #0003,0 24px 80px #0003}\n.panel{width:min(784px,calc(100vw - 28px));height:min(686px,calc(100dvh - 32px));max-height:calc(100vh - 16px);display:flex;flex-direction:column;overflow:hidden;border-radius:18px;isolation:isolate;container-type:inline-size}\n.panel:focus{outline:none}\n.dock{bottom:28px;right:24px;display:flex;align-items:center;gap:3px;border-radius:30px;padding:3px}\n.dock .launch{height:40px;min-width:40px;padding:7px;border-radius:24px}\n.miniCount{font-size:12px;padding-right:5px}\n.dock .tool{color:var(--active)}\nbutton,input,select,a{font:inherit;color:inherit;letter-spacing:inherit;outline-offset:2px}\nbutton,a,select,input[type=checkbox],.switch{cursor:pointer}\nbutton:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.list:focus-visible{outline:2px solid var(--ring)}\nbutton,a,.inline,.heading,.bar,.bottom,.pair,.bulk,.searchline,.bounds,.row,.progressHead,.notice,.footnote,.views,.search,.switch{display:flex;align-items:center;gap:9px;min-width:0}\nbutton,a{background:none;border:0;text-decoration:none;font-size:13px;font-weight:600;justify-content:center;gap:7px;white-space:nowrap;padding:0 12px;min-height:34px;border-radius:9px;transition:color .14s,background .14s}\nbutton:hover,a.tool:hover{background:var(--lift);color:var(--fg)}\nbutton:disabled{opacity:.45;pointer-events:none}\nbutton:active:not(:disabled){transform:translateY(1px)}\na:not(.tool){display:inline-flex;color:var(--good);font-weight:500;gap:4px;padding:0;min-height:0;font-size:inherit}\na:not(.tool):hover{text-decoration:underline}\n.tool{width:32px;min-height:32px;padding:0;color:var(--sub);flex:none}\nsvg{flex:none;display:block}\ninput,select{background:var(--field);border:1px solid var(--line);min-height:36px;font-weight:400;font-size:13px;padding:6px 10px;border-radius:9px;min-width:0}\ninput::placeholder{color:var(--sub);opacity:.9}\nselect{font-weight:500;max-width:100%;padding-right:8px}\ninput[type=checkbox]{width:16px;height:16px;min-height:0;accent-color:var(--primary);margin:0;flex:none}\ninput[type=checkbox]:disabled{cursor:default}\ninput[name=confirm]{width:108px;font-weight:600;letter-spacing:.08em}\ninput:disabled,select:disabled{opacity:.5}\n.primary,.danger{background:var(--primary);color:white;min-height:37px;padding:0 17px}\n.primary:hover,.danger:hover{background:#c4103a;color:white}\n.big{min-height:42px;padding:0 20px;font-size:14px}\n.outline{border:1px solid var(--line);background:var(--field)}\n.tinted,.tinted:hover{color:var(--active);background:var(--tint)}\n.quiet,.text,.muted,.views{color:var(--sub)}\n.text{font-size:12px;min-height:28px;padding:0 8px}\n.small{font-size:12px}\nh2,h3,strong,p{margin:0;line-height:1.4}\nh2{font-size:20px;letter-spacing:-.45px;font-weight:700}\nh3{font-size:16px;letter-spacing:-.2px;font-weight:650}\nstrong{font-weight:600}\np{overflow-wrap:anywhere}\n.spacer{flex:1 1 auto}\n.grow{flex:1 1 0;min-height:0}\n.stack{display:flex;flex-direction:column;gap:5px}\n.bar{padding:11px 16px 10px 22px;gap:5px;cursor:move;touch-action:none;user-select:none}\n.brand{font-size:18px;letter-spacing:-.65px;font-weight:750;margin-right:8px}\n.identity{font-size:12px;line-height:1.4;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:1px solid var(--line);padding-left:13px}\nnav{display:flex;gap:22px;padding:0 24px;border-bottom:1px solid var(--line);overflow:auto;scrollbar-width:none;flex:none}\n.tab{color:var(--sub);position:relative;border-radius:0;height:43px;padding:0 2px;min-width:max-content;font-weight:550;outline-offset:-3px}\n.tab:hover,.active{background:none;color:var(--fg)}\n.tab.active::after{content:\"\";position:absolute;inset:auto 0 0;height:2px;background:var(--accent);border-radius:3px}\n.tab.active svg{color:var(--active)}\n.heading{padding:18px 24px 14px;gap:8px;flex:none}\n.count,.badge{background:var(--lift);border-radius:7px;color:var(--sub);font-size:12px;font-weight:600;padding:3px 7px;font-variant-numeric:tabular-nums}\n.notice,.footnote{padding:10px 13px;font-size:12.5px;line-height:1.5;border-radius:10px;color:var(--sub);background:var(--field);margin:0 24px 14px;overflow-wrap:anywhere}\n.notice svg,.footnote svg{flex-shrink:0}\n.notice.error{background:var(--note);color:var(--alert);margin-top:10px}\n.footnote{padding:13px 16px;margin-bottom:20px;gap:12px}\n.footnote>svg{color:var(--good)}\n.footnote strong{color:var(--fg)}\n.center{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:13px;overflow:auto;padding:24px}\n.center p{max-width:340px;margin-bottom:7px;line-height:1.55}\n.center>.muted{max-width:450px}\n.emptyMark{width:66px;height:66px;display:grid;place-items:center;background:var(--field);border:1px solid var(--line);border-radius:20px;color:var(--active);margin-bottom:3px}\n.searchline{padding:0 24px;gap:10px}\n.searchline button,.searchline select{height:37px}\n.search{gap:9px;padding:0 12px;color:var(--sub);background:var(--field);border:1px solid var(--line);border-radius:9px;flex:1}\n.search:focus-within{border-color:var(--ring)}\n.search input{padding:0;color:var(--fg);background:none;border:0;flex:1;min-height:35px;outline:none}\n.bulk{padding:9px 24px 8px 16px;gap:3px}\n.list,.scroller{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--lift) transparent}\n.list{border-top:1px solid var(--line);outline-offset:-3px;overflow-anchor:none}\n.canvas{position:relative}\n.slot{position:absolute;width:100%}\n.row{padding:8px 18px 8px 24px;height:70px;gap:13px;position:relative;isolation:isolate}\n.row:after{content:\"\";position:absolute;inset:auto 24px 0;height:1px;background:var(--line);z-index:-1}\n.row:last-child:after{display:none}\n.row:hover{background:var(--hover)}\n.chosen,.chosen:hover{background:var(--tint)}\n.locked .copy,.locked .cover{opacity:.52}\n.cover{width:41px;height:52px;border-radius:7px;background:var(--lift);flex:none;padding:0;position:relative;overflow:hidden;color:white}\n.cover img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}\n.cover svg{position:relative;fill:white;stroke:white;filter:drop-shadow(0 1px 3px #0009)}\n.cover:hover svg{scale:1.15}\n.copy{flex:1;min-width:0;display:grid;gap:4px}\n.copy strong,.copy span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}\n.copy strong{font-size:14px;unicode-bidi:plaintext}\n.copy span,.views{font-size:12px;color:var(--sub)}\n.views{font-variant-numeric:tabular-nums;gap:6px}\n.row .tool+.tool{margin-left:-11px}\n.row [aria-pressed=true]{color:var(--good)}\n.bottom{gap:14px;padding:15px 24px;border-top:1px solid var(--line);flex:none;background:var(--bg)}\n.selection{gap:1px;font-variant-numeric:tabular-nums}\n.switch{position:relative;white-space:nowrap;font-weight:500;font-size:13px}\n.switch input{opacity:0;position:absolute}\n.track{display:block;width:32px;height:19px;padding:3px;background:#72747d;border-radius:20px;transition:background .16s}\n.track:before{content:\"\";display:block;width:13px;height:13px;background:white;box-shadow:0 1px 2px #0003;border-radius:50%;transition:transform .16s}\n.switch input:checked+.track{background:#008a83}\n.switch input:checked+.track:before{transform:translateX(13px)}\n.switch input:focus-visible+.track{outline:2px solid var(--ring);outline-offset:2px}\n.actionLabel{font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid var(--line)}\n.settings,.form{padding:4px 24px 24px;display:flex;flex-direction:column;gap:15px}\n.settings h3,.form h3{font-size:14px;margin-top:7px}\n.settings .muted,.form .stack,.form .inline{font-size:13px}\n.pair{justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}\n.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}\n.bounds{display:grid;grid-template-columns:1.1fr 1fr 1fr;font-size:13px}\n.review{display:flex;flex-direction:column;gap:7px;padding:0 24px 15px}\n.review .notice{margin:4px 0 0}\n.preview{display:grid;grid-template-columns: minmax(200px,45%) 1fr;gap:24px;padding:4px 24px 24px}\n.preview iframe{width:100%;height:100%;min-height:360px;max-height:570px;border:none;background:black;border-radius:12px}\n.preview .notice{margin:10px 0}\n.preview .pair{overflow-wrap:anywhere}\n.history{width:calc(100% - 32px);padding:15px 8px;margin:0 16px;text-align:left;border-bottom:1px solid var(--line);border-radius:5px;font-weight:400}\n.badge.success,.badge.simulated{color:var(--good)}\n.badge.failed,.badge.uncertain{color:var(--active)}\n.progress{padding:32px clamp(20px,8%,80px);gap:22px;font-variant-numeric:tabular-nums}\n.progressHead{width:100%;font-size:18px}\nprogress{width:100%;height:8px;accent-color:var(--accent);border:0;border-radius:8px;background:var(--field);overflow:hidden}\nprogress::-webkit-progress-bar{background:var(--field)}\nprogress::-webkit-progress-value{background:var(--accent)}\n.metrics{display:grid;grid-template-columns:repeat(4,1fr);width:100%;padding:13px 0}\n.metrics strong{font-size:23px}\n.spinner{width:32px;height:32px;border:3px solid var(--lift);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}\n@keyframes spin{to{transform:rotate(360deg)}}\n@container (max-width:620px){\n  nav{gap:18px;padding:0 14px}\n  .heading,.searchline,.row,.bottom,.bar,.form,.settings{padding-left:14px;padding-right:14px}\n  .bulk{padding-left:6px;padding-right:12px;overflow-x:auto;scrollbar-width:thin}\n  .bulk>*{flex-shrink:0}\n  .bulk .small,.row .views,.tab svg,.actionLabel{display:none}\n  .notice,.footnote{margin-left:14px;margin-right:14px}\n  .row{gap:8px}\n  .bottom{flex-wrap:wrap;gap:8px}\n  .bottom .spacer{min-width:0}\n  .bottom .primary{margin-left:auto}\n  .bottom:has(select[name=action]) .selection{flex-basis:100%;flex-direction:row;align-items:center;gap:10px}\n  .searchline{flex-wrap:wrap;gap:7px}\n  .searchline .search{flex-basis:100%}\n  .searchline select{flex:1}\n  .preview{display:flex;flex-direction:column}\n  .heading{flex-wrap:wrap}\n  .heading button{padding:0 8px}\n  .fields{grid-template-columns:1fr}\n  .history{flex-wrap:wrap;white-space:normal}\n  .switch{white-space:normal}\n}\n@media(max-height:500px){\n  .panel{overflow:auto}\n  .grow{min-height:180px}\n  .bar,.bottom{padding-top:6px;padding-bottom:6px}\n}\n@media(prefers-reduced-motion:reduce){*,:before{animation:none!important;transition:none!important}}\n.saveRow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:8px 24px;border-top:1px solid var(--line);font-size:13px}\n.saveRow label{flex:1 1 345px;white-space:nowrap}\n.saveRow select{flex-shrink:1}\n@container (max-width:520px){\n  .saveRow{padding:6px 14px}\n  .saveRow label{justify-content:space-between}\n  .saveRow button{margin-left:auto}\n}";
 
 // src/base.js
 const ORIGIN = 'https://www.tiktok.com';
@@ -34,7 +33,16 @@ const SECTIONS = {
   likes: ['Likes', 'unlike', 'likedAt', 'Like'],
   favorites: ['Favorites', 'unfavorite', 'favoritedAt', 'Favorite']
 };
-const ACTIONS = { unrepost: 'Remove reposts', private: 'Make private', delete: 'Delete posts', unlike: 'Unlike videos', unfavorite: 'Remove favorites' };
+const REPOST_OPTIONS = {
+  unrepost:'Don’t save',
+  archive:'TikTidy only',
+  favorite:'TikTidy + TikTok Favorites',
+  collect:'TikTidy + private TikTok “Reposts”'
+};
+const sectionOf = action => Object.hasOwn(REPOST_OPTIONS,action) ? 'reposts' :
+  Object.keys(SECTIONS).find(k=>SECTIONS[k][1]===action) || 'posts';
+const ACTIONS = { unrepost: 'Remove reposts', archive:'Save links and remove reposts',
+  favorite:'Favorite and remove reposts', collect:'Save to Reposts and remove reposts', private: 'Make private', delete: 'Delete posts', unlike: 'Unlike videos', unfavorite: 'Remove favorites' };
 class SweepError extends Error {
   constructor(code, message) {
     super(message);
@@ -513,7 +521,7 @@ const actionUI = {
   unfavorite: '[data-e2e="favorite-icon"], [data-e2e="browse-save-icon"], [data-e2e="browse-favorite-icon"]'
 };
 
-async function performAction({ doc, item, action, account, signal, guard, commit, refresh }) {
+async function performAction({ doc, item, action, saveTo, account, signal, guard, commit, refresh }) {
   const fail = (code, message) => { throw new SweepError(code, message); };
   const skipped = reason => ({ status: 'skipped', reason });
   const success = reason => ({ status: 'success', reason });
@@ -667,29 +675,30 @@ async function performAction({ doc, item, action, account, signal, guard, commit
   if (unavailable()) return skipped('Video unavailable or removed.');
 
   if (!ownerOnly) {
-    const states = {
+    const labels = {
       unrepost: [/^(?:undo|remove|delete) (?:your )?repost$/i, /^(?:add )?repost(?: this video)?$/i],
       unlike: [/^(?:unlike|remove like)(?: (?:this )?(?:video|post))?$/i, /^like(?: (?:this )?(?:video|post))?$/i],
       unfavorite: [/^(?:remove from (?:your )?favorites|unfavorite)$/i, /^(?:add to (?:your )?favorites|favorite)$/i]
-    }[action];
+    };
     let shareOpened = false;
-    function readToggle() {
+    function readToggle(kind = action) {
+      const states = labels[kind];
       const root = scope();
       if (!root) return null;
-      const markers = [...root.querySelectorAll(actionUI[action])].filter(el =>
+      const markers = [...root.querySelectorAll(actionUI[kind])].filter(el =>
         !el.closest(actionUI.exclude) && visible(el.closest('button,[role="button"]') || el));
       if (markers.length > 1) fail('layout', 'Multiple video actions match this post.');
       let marker = markers[0];
-      if (!marker && shareOpened) {
+      if (!marker && kind === 'unrepost' && shareOpened) {
         const portal = one(doc, actionUI.shareMenuItem);
         if (portal && !portal.closest(actionUI.row)) marker = portal;
       }
-      if (!marker && action !== 'unrepost' && root !== doc) {
-        const accessible = action === 'unlike'
+      if (!marker && kind !== 'unrepost' && root !== doc) {
+        const accessible = kind === 'unlike'
           ? 'button[aria-pressed][aria-label^="Like video" i], button[aria-label^="Unlike video" i]'
           : 'button[aria-label^="Remove from Favorites" i], button[aria-label^="Add to Favorites" i]';
         const candidates = all(root, accessible).filter(el => !el.closest(actionUI.exclude));
-        if (action === 'unlike' && root.matches(actionUI.row)) {
+        if (kind === 'unlike' && root.matches(actionUI.row)) {
           for (const el of all(root, 'button[aria-pressed]')) {
             const name = el.getAttribute('aria-label') || text(el);
             if (!el.closest(actionUI.exclude) && /^[\d,.]+[KMB]? likes?$/i.test(name)) candidates.push(el);
@@ -697,8 +706,8 @@ async function performAction({ doc, item, action, account, signal, guard, commit
         }
         if (candidates.length === 1) marker = candidates[0];
       }
-      const tag = action === 'unrepost' && one(root, actionUI.tag);
-      const tagButton = action === 'unrepost' && one(root, actionUI.tagAction);
+      const tag = kind === 'unrepost' && one(root, actionUI.tag);
+      const tagButton = kind === 'unrepost' && one(root, actionUI.tagAction);
       if (!marker) {
         const tagLabel = tagButton && (tagButton.getAttribute('aria-label') || tagButton.title || text(tagButton));
         if (tag && tagButton && root.matches?.(actionUI.row) && /^you reposted(?: this)?$/i.test(text(tag)) &&
@@ -722,12 +731,12 @@ async function performAction({ doc, item, action, account, signal, guard, commit
             signals.add(true);
           }
           // A toggle named "Like video" may keep that name while pressed.
-          const staticName = action === 'unlike' && pressedState === 'true' && /^like video$/i.test(normalized);
+          const staticName = kind === 'unlike' && pressedState === 'true' && /^like video$/i.test(normalized);
           if (!staticName && states[1].test(normalized)) signals.add(false);
         }
       }
       if (signals.size !== 1 || (signals.has(false) && (tag || tagButton))) return null;
-      if (action === 'unrepost' && signals.has(true) && !removalLabel) return null;
+      if (kind === 'unrepost' && signals.has(true) && !removalLabel) return null;
       return { node, on: signals.has(true), pressed: pressedState };
     }
     // Only open a recognized Share menu. Never choose a recipient, fall
@@ -752,11 +761,112 @@ async function performAction({ doc, item, action, account, signal, guard, commit
     const first = await wait(readToggle, noToggle, 4500, true);
     await delay(350, signal);
     check();
-    const current = readToggle();
+    let current = readToggle();
     if (!current || current.on !== first.on) fail('layout', 'The action state changed while the post was loading.');
     if (!current.on) return skipped('Already removed.');
+    const saveFavorite = action==='unrepost' && (saveTo==='favorite' || saveTo==='collect');
+    const favorite = () => readToggle('unfavorite');
+    const saveError = 'Could not verify Favorites. Repost removal was not started.';
+    const collectionError = 'Could not verify the private Reposts collection. Repost removal was not started.';
+
+    // Accept only an explicit, post-scoped collection picker. A folder name
+    // by itself, a lock icon or a generic success toast cannot prove privacy.
+    async function collection(verifyOnly) {
+      const trigger = () => {
+        const root=scope();
+        return root && root!==doc && one(root,
+          'button[aria-label="Manage collections" i], button[aria-label="Add to collection" i]');
+      };
+      await wait(trigger,collectionError);
+      click(trigger);
+      expected='[role="checkbox"], input[type="checkbox"]';
+      function picker() {
+        const dialog=dialogs()[0];
+        if (!dialog || !scope()) return null;
+        validateTarget(dialog);
+        const title=one(dialog,'h1,h2,h3,[role="heading"]');
+        if (!/^(?:manage collections|add to collections?)$/i.test(text(title))) return null;
+        return dialog;
+      }
+      function membership() {
+        const dialog=picker();
+        if (!dialog) return null;
+        const names=el=>[el.getAttribute('aria-label'),text(one(el,'[data-e2e="collection-name"]'))].filter(Boolean);
+        const rows=all(dialog,expected).filter(el=>names(el).includes('Reposts'));
+        if (rows.length!==1) return null;
+        const node=rows[0];
+        validateTarget(node);
+        if (names(node).some(name=>name!=='Reposts')) return null;
+        const privacy=[node.getAttribute('aria-description'),text(one(node,'[data-e2e="collection-privacy"]'))].filter(Boolean);
+        if (!privacy.length || !privacy.every(value=>/^(?:private|only you)$/i.test(value))) return null;
+        const aria=node.getAttribute('aria-checked');
+        const checked=node.matches('input') ? String(node.checked) : aria;
+        if (!['true','false'].includes(checked) || node.indeterminate || (aria!==null && aria!==checked)) return null;
+        return {node,on:checked==='true'};
+      }
+      const entry=await wait(membership,collectionError);
+      if (!entry.on) {
+        if (verifyOnly) fail('ambiguous',collectionError);
+        click(()=>{
+          const row=membership();
+          return row && !row.on && row.node===entry.node ? row.node : null;
+        },true);
+        await wait(()=>membership()?.on,collectionError);
+      }
+      const done=()=>{
+        if (!membership()?.on) return null;
+        const buttons=all(picker(),'button').filter(el=>/^(?:done|save)$/i.test(text(el)));
+        return buttons.length===1 ? buttons[0] : null;
+      };
+      await wait(done,collectionError);
+      click(done,true);
+      await wait(()=>!dialogs().length,collectionError);
+      expected='';
+    }
+    if (saveFavorite) {
+      if (!refresh) fail('layout',saveError);
+      validateTarget(current.node);
+      const initial=await wait(favorite,saveError);
+      await delay(350,signal);
+      check();
+      const state=favorite();
+      if (!state || state.on!==initial.on || !readToggle()?.on) fail('layout',saveError);
+      validateTarget(state.node);
+      if (!state.on) {
+        click(()=>{
+          const next=favorite();
+          return next && !next.on && next.node===state.node && readToggle()?.on ? next.node : null;
+        },true);
+        await wait(()=>favorite()?.on,saveError);
+      }
+      if (saveTo==='collect') {
+        validateTarget(favorite()?.node);
+        await collection(false);
+      }
+      check();
+      doc=await refresh();
+      shareOpened=false;
+      viewer=null;
+      await wait(scope,saveError);
+      await wait(()=>favorite()?.on,saveError);
+      if (saveTo==='collect') {
+        validateTarget(favorite()?.node);
+        await collection(true);
+      }
+      revealRepost();
+      await wait(()=>readToggle()?.on,saveError);
+      await delay(350,signal);
+      check();
+      current=readToggle();
+      if (!current?.on) fail('layout',saveError);
+    }
     const before = new Set(all(doc, actionUI.notices).map(text));
     click(() => {
+      if (saveFavorite) {
+        const saved=favorite();
+        if (!saved?.on) fail('layout',saveError);
+        validateTarget(saved.node);
+      }
       const result = readToggle();
       return result?.on && result.node === current.node ? result.node : null;
     }, true);
@@ -796,6 +906,10 @@ async function performAction({ doc, item, action, account, signal, guard, commit
     await delay(650, signal);
     check();
     if (!changed()) fail('ambiguous', unknown);
+    if (saveFavorite && !favorite()?.on) fail('ambiguous','Check Favorites and repost status manually.');
+    if (saveTo==='collect') return success('Verified private Reposts membership and removal.');
+    if (saveTo==='favorite') return success('Verified Favorites and repost removal.');
+    if (saveTo==='archive') return success('Saved link locally and verified repost removal.');
     return success('TikTok confirmed removal.');
   }
 
@@ -999,7 +1113,7 @@ function planRows(rows, selected, excluded, action, account) {
   return Object.freeze([...plan.values()]);
 }
 
-const FIELDS = ['id','url','creator','caption','publishedAt','repostedAt','likedAt','favoritedAt','views','likes','comments','shares','duration','visibility','pinned','collection','action','dryRun','status','timestamp','reason'];
+const FIELDS = ['id','url','creator','caption','publishedAt','repostedAt','savedAt','likedAt','favoritedAt','views','likes','comments','shares','duration','visibility','pinned','collection','action','dryRun','status','timestamp','reason'];
 function exportData(items, format) {
   const rows = items.map(item => Object.fromEntries(FIELDS.map(k=>[k,item[k] ?? null])));
   if (format === 'json') return JSON.stringify(rows,null,2);
@@ -1185,13 +1299,15 @@ class Site {
     assertTarget(item,action,account);
     const guard = () => this.guard(signal,true);
     const detail = () => this.open(item.url, signal);
-    const source = {unlike:'likes',unrepost:'reposts',unfavorite:'favorites'}[action];
+    const source = sectionOf(action)==='posts' ? null : sectionOf(action);
+    const saveTo = source==='reposts' ? action : null;
+    if (saveTo) action='unrepost';
     const cinema = () => this.cinema(item,signal,source || 'posts');
     let sent = false;
     const attempt = async load => {
       const doc=await load();
       guard();
-      return performAction({doc,item,action,account,signal,guard,
+      return performAction({doc,item,action,saveTo,account,signal,guard,
         commit:()=>{ commit();sent=true; },refresh:action==='private'?cinema:detail});
     };
     try {
@@ -1217,7 +1333,7 @@ const storage = {
   keys: () => GM_listValues()
 };
 function historyRow(item, action, dryRun, result) {
-  return {id:item.id,creator:item.creator,url:canonical(item),action,dryRun,...result,timestamp:isoNow()};
+  return {id:item.id,creator:item.creator,url:canonical(item),repostedAt:item.repostedAt ?? null,action,dryRun,...result,timestamp:isoNow()};
 }
 function progressOf(rows) {
   const counts={done:0,failed:0,skipped:0,uncertain:0};
@@ -1244,6 +1360,26 @@ class Journal {
     }
     catch { throw new SweepError('storage','Could not save progress. Check Tampermonkey storage before continuing.'); }
   }
+  // One key per video, independent of the rolling ten-batch history.
+  saveRepost(item) {
+    assertTarget(item,'unrepost',this.account);
+    const key='repost-'+item.id;
+    const prior=this.read(key);
+    this.put(key,{id:item.id,creator:item.creator,repostedAt:item.repostedAt ?? prior?.repostedAt ?? null,
+      savedAt:isoNow()});
+  }
+  savedReposts() {
+    const rows=[];
+    for (const key of this.db.keys()) {
+      if (!key.startsWith(this.prefix+'repost-')) continue;
+      const x=this.db.get(key);
+      if (!x || key!==this.prefix+'repost-'+x.id) throw new SweepError('storage','Invalid saved repost.');
+      const row={...x,url:canonical(x),collection:'Reposts'};
+      assertTarget(row,'unrepost',this.account);
+      rows.push(row);
+    }
+    return rows.sort((a,b)=>timeOf(b.savedAt)-timeOf(a.savedAt));
+  }
   get active() { return this.read('active'); }
   create(action, dryRun, items) {
     if (this.active) throw new SweepError('lock','Review the interrupted batch in Activity before starting another.');
@@ -1256,7 +1392,7 @@ class Journal {
     }
     if (!items.length) throw new SweepError('layout','Select at least one eligible video.');
     for (let i=0;i<items.length;i+=BLOCK)
-      this.put(id+':plan:'+i/BLOCK,items.slice(i,i+BLOCK).map(x=>[x.id,x.creator]));
+      this.put(id+':plan:'+i/BLOCK,items.slice(i,i+BLOCK).map(x=>[x.id,x.creator,x.repostedAt ?? null]));
     const head={id,action,dryRun,total:items.length,cursor:0,pending:false,elapsed:0,started:isoNow()};
     this.save(head);
     return head;
@@ -1298,10 +1434,10 @@ class Journal {
         (head.pending && (head.dryRun || head.cursor===head.total)))
       throw new SweepError('storage','The stored progress is inconsistent. Check your account manually.');
     const seen=new Set();
-    const items=this.readPages(head,'plan',head.total).map(([id,creator])=>{
+    const items=this.readPages(head,'plan',head.total).map(([id,creator,repostedAt=null])=>{
       if (seen.has(id)) throw new SweepError('storage','Duplicate target in recovery data. Check your account manually.');
       seen.add(id);
-      const x={id,creator,url:canonical({id,creator})};
+      const x={id,creator,repostedAt,url:canonical({id,creator})};
       assertTarget(x,head.action,this.account);
       return x;
     });
@@ -1421,6 +1557,8 @@ class Batch {
         return;
       } else {
         if (this.results.length) await delay(this.pace,signal);
+        this.check(signal);
+        if (sectionOf(this.action)==='reposts' && this.action!=='unrepost') this.journal.saveRepost(item);
         for (let attempt=0;attempt<2;attempt++) {
           this.check(signal);
           try {
@@ -1609,16 +1747,17 @@ function videoRow(s,x,mode,index) {
   const choose=mode==='select', excluded=choose && s.excluded.has(x.id);
   const locked=choose && (!eligible(x,s.action) || excluded);
   const selected=choose && !locked && s.selected.has(x.id);
-  const section=s.review?.section || s.section;
+  const section=mode==='saved' ? 'reposts' : s.review?.section || s.section;
   const date=dateOnly(x[SECTIONS[section][2]]);
   const state= x.visibility && VIS[x.visibility];
   const info=['@'+x.creator, x.pinned?'Pinned':'',state,date && date!=='Unavailable'?date:''].filter(Boolean);
   const views=x.viewsLabel || (Number.isFinite(x.views)?countText(x.views):null);
-  const meta=x.status ? x.reason : info.join('   ·   ');
+  const meta=mode==='saved' ? '@'+x.creator+' · '+(date==='Unavailable'?'Repost date unknown':'Reposted '+date)+' · Saved '+dateOnly(x.savedAt) :
+    x.status ? x.reason : info.join('   ·   ');
   const tooltip=x.status?meta:info.slice(0,date && date!=='Unavailable'?-1:info.length).join(' · ')+' · '+dateName(section)+' — '+date;
   return h('div',{class:'row'+(selected?' chosen':'')+(locked?' locked':''),'data-index':index,role:'listitem','aria-posinset':index+1,'aria-setsize':s.listSize},
     choose && field('pick','',{type:'checkbox','data-id':x.id,checked:selected,disabled:locked,'aria-label':'Select video '+x.id}),
-    tile(x),div('copy',h('strong',{title:nameOf(x)},nameOf(x)),h('span',{title:tooltip},meta)),
+    tile(x),div('copy',h('strong',{title:nameOf(x)},nameOf(x)),h('span',{title:mode==='saved'?meta:tooltip},meta)),
     x.status ? txt(STATUS[x.status],'badge '+x.status)
       :locked ? mini(excluded?'Excluded':'Already private')
       :views && div('views',icon('views',15),views),
@@ -1680,8 +1819,11 @@ function libraryView(s) {
       spacer(),s.excluded.size>0 && btn('includeAll',s.excluded.size+' excluded · Reset',null,'text'),
       !s.excluded.size && mini(countText(m)+' shown')),
     s.filterError ? div('center grow',warning(s.filterError)) : videoList(s,s.filtered,'select'),
+    s.tab==='reposts' && div('saveRow',
+      h('label','inline','Save before removal',optionList('saveTo',REPOST_OPTIONS,s.action)),
+      btn('saved','Saved reposts','favorites','quiet')),
     bottom(div('stack selection',h('strong','',countText(n)+' selected'),mini(n?'About '+eta(n)+' live':'Choose videos')),
-      spacer(),s.tab==='posts'?optionList('action',{private:'Make private',delete:'Delete posts'},s.action,{'aria-label':'Post action'}):txt(ACTIONS[s.action],'actionLabel'),
+      spacer(),s.tab==='posts'?optionList('action',{private:'Make private',delete:'Delete posts'},s.action,{'aria-label':'Post action'}):txt(ACTIONS[SECTIONS[s.tab][1]],'actionLabel'),
       switcher('dry',s.dry,'Dry run'),btn('review',['Review',icon('arrow',16)],null,'primary',{disabled:!n}))
   ];
 }
@@ -1726,13 +1868,16 @@ function reviewView(s) {
   return [subheading(dryRun?'Review dry run':'Review changes',exportsFor('review')),
     div('review',h('h3','',(deletion?'Delete '+n:ACTIONS[action]+' · '+n)+' · @'+s.account),
       mini('About '+eta(rows.length)+' live. Exports contain metadata only, never video files.'),
+      action==='archive' && mini('Keep links in TikTidy’s private Reposts list on this browser before removal.'),
+      action==='favorite' && mini('Keep local links and verify TikTok Favorites before removal. No TikTok folder is selected.'),
+      action==='collect' && mini('Create a private Reposts collection on TikTok first. TikTidy keeps local links and adds Favorites. If private membership can’t be verified, the favorite may remain and the repost stays.'),
       recovery && warning('Interrupted batch. Only the remaining items are listed. Any uncertain item is excluded.'),
       warning(dryRun?'Simulation only. This lists the exact targets. No account changes or live eligibility checks.':
         deletion?'You are deleting '+n+'. Recovery may be limited or unavailable. Save any videos you want to keep first.':
         {private:'Sets the audience to Only you. People who could previously view these posts will lose access.',
          unrepost:'Removes your reposts. Original videos stay with their creators.',
          unlike:'Removes your likes from these videos.',
-         unfavorite:'Removes the selected videos from Favorites, which can affect collections.'}[action])),
+         unfavorite:'Removes the selected videos from Favorites, which can affect collections.'}[sectionOf(action)==='reposts'?'unrepost':action])),
     videoList(s,rows,'review'),
     bottom(deletion?h('label','inline','Type DELETE',field('confirm','',{autocomplete:'off',maxlength:6,'aria-label':'Type DELETE'})):mini('Keep this tab open and active.'),
       spacer(),btn('start',dryRun?'Run simulation':deletion?'Delete '+n:'Confirm '+n,null,deletion?'danger':'primary',{disabled:deletion}))];
@@ -1740,13 +1885,14 @@ function reviewView(s) {
 
 function previewView(s) {
   const x=s.preview;
-  const section=s.review?.section || (x.action ? Object.keys(SECTIONS).find(k=>SECTIONS[k][1]===x.action) || 'posts' : s.section);
+  const section=x.savedAt ? 'reposts' : s.review?.section || (x.action ? sectionOf(x.action) : s.section);
   return [subheading('Preview',linkOut(x.url,'Open original')),div('scroller grow preview',
     h('iframe',{src:ORIGIN+'/player/v1/'+x.id+'?autoplay=0&rel=0',title:'TikTok preview',referrerpolicy:'no-referrer',allowfullscreen:true}),
     div('stack',h('h3','','@'+x.creator),h('p','',nameOf(x)),
       infoLine('Video ID',x.id),infoLine('Published',dateOnly(x.publishedAt)),
       section!=='posts' && infoLine(dateName(section),dateOnly(x[SECTIONS[section][2]])),
       infoLine('Visibility',VIS[x.visibility]),infoLine('Pinned',x.pinned==null?null:x.pinned?'Yes':'No'),
+      x.savedAt && infoLine('Saved locally',dateOnly(x.savedAt)),
       x.collection && infoLine('Collection',x.collection),
       x.status && infoLine(STATUS[x.status],x.reason),
       ...Object.entries(COUNTERS).map(([k,v])=>infoLine(v,k==='views' && x.viewsLabel || metric(x,k))),
@@ -1786,6 +1932,7 @@ function activityView(s) {
   const shown=history.filter(x=>!s.historyFilter || (s.historyFilter==='dry' ? x.dryRun : !x.dryRun && x.action===s.historyFilter));
   const pending=s.journal.active;
   return [panelTitle('Activity',optionList('historyFilter',{'':'All batches',dry:'Dry runs',...ACTIONS},s.historyFilter,{'aria-label':'Filter activity'}),
+    btn('saved','Saved reposts','favorites','quiet'),
     btn('clearHistory','Clear history',null,'quiet',{disabled:!history.length})),
     pending && div('notice',txt('Unfinished batch · '+ACTIONS[pending.action]),spacer(),btn('recover','Review',null,'outline'),btn('discard','Discard',null,'quiet')),
     shown.length ? div('scroller grow',...shown.map(x=>btn('details',[
@@ -1824,7 +1971,7 @@ function mount() {
   function reset(tab) {
     Object.assign(s,{section:tab,tab,screen:'',items:[],filtered:[],plan:[],scanned:false,coverage:'',
       selected:new Set(),excluded:new Set(),action:SECTIONS[tab][1],dry:true,filters:{},sort:'scan',offset:0,
-      review:null,preview:null,summary:null,listRows:[],batch:null,filterError:''});
+      saved:[],review:null,preview:null,summary:null,listRows:[],batch:null,filterError:''});
   }
   reset('reposts');
   function syncAccount() {
@@ -1874,6 +2021,9 @@ function mount() {
       txt(countText(s.found)+' discovered','muted'),mini('Keep TikTok open. Stopping keeps the current results.'),
       btn('stop','Stop scan','stop','outline'))];
     switch (s.screen) {
+      case 'saved': return [subheading('Reposts',exportsFor('saved')),
+        div('review',mini('Private links for @'+s.account+' in this browser. Videos can become unavailable.')),
+        s.saved.length ? videoList(s,s.saved,'saved') : div('center grow','No saved reposts yet.')];
       case 'preview': return previewView(s);
       case 'progress': return progressView(s);
       case 'filters': return filtersView(s);
@@ -1965,7 +2115,7 @@ function mount() {
     if (!rows.length) throw new SweepError('layout','No unprocessed videos remain. Discard the saved batch to archive its results.');
     s.review={rows,action,dryRun,recovery,account:s.account};
     s.summary=null;
-    s.review.section=Object.keys(SECTIONS).find(k=>SECTIONS[k][1]===action) || 'posts';
+    s.review.section=sectionOf(action);
     go('review');
   }
   function halt(emergency,reason) {
@@ -2076,7 +2226,7 @@ function mount() {
   }
   function askClear(key) {
     const messages={
-      clear:['Clear local data for @'+s.account+'?','Removes preferences, history and any unfinished work for this account. Other accounts keep their history.'],
+      clear:['Clear local data for @'+s.account+'?','Removes saved repost links, preferences, history and any unfinished work for this account. Other accounts keep their history.'],
       clearHistory:['Clear your activity history?','Removes stored results for this account. Unfinished work is kept.'],
       discard:['Discard unfinished work?','Archives recorded results and cancels all remaining items. No account changes will be sent.']
     };
@@ -2123,7 +2273,11 @@ function mount() {
     } else if (act==='settings') s.tab=s.tab==='settings'?s.section:'settings';
     else if (act==='recenter') pref('position',null);
     else if (act==='back') back();
-    else if (act==='scan') return scan();
+    else if (act==='saved') {
+      ensureAccount();
+      s.saved=s.journal.savedReposts();
+      go('saved');
+    } else if (act==='scan') return scan();
     else if (act==='filters' || act==='exportPage') go(act);
     else if (act==='apply') filterDraft();
     else if (act==='reset') { s.filters={};go(''); }
@@ -2157,7 +2311,7 @@ function mount() {
       s.status='';go('summary');
     } else if (act==='retry') {
       const {rows,head}=s.summary;
-      review(rows.filter(x=>x.status==='failed' && x.retryable).map(x=>({id:x.id,creator:x.creator,url:x.url})),head.action,false);
+      review(rows.filter(x=>x.status==='failed' && x.retryable).map(x=>({id:x.id,creator:x.creator,url:x.url,repostedAt:x.repostedAt})),head.action,false);
     } else if (act==='recover') {
       ensureAccount();
       const snap=await withLease(()=>s.journal.recovery());
@@ -2203,7 +2357,9 @@ function mount() {
         if (checked && !yes) s.error='Notifications are unavailable or blocked.';
         pref('notify',yes);
       } else if (name==='dry') s.dry=checked;
-      else if (name==='action') {s.action=value;s.selected.clear();s.dry=true;}
+      else if (name==='saveTo' && s.section==='reposts' && Object.hasOwn(REPOST_OPTIONS,value)) {
+        s.action=value;s.dry=true;
+      } else if (name==='action') {s.action=value;s.selected.clear();s.dry=true;}
       else if (['sort','status','historyFilter'].includes(name)) {s[name]=value;s.offset=0;}
       else return;
       render(focus);

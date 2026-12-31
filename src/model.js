@@ -101,7 +101,7 @@ function planRows(rows, selected, excluded, action, account) {
   return Object.freeze([...plan.values()]);
 }
 
-const FIELDS = ['id','url','creator','caption','publishedAt','repostedAt','likedAt','favoritedAt','views','likes','comments','shares','duration','visibility','pinned','collection','action','dryRun','status','timestamp','reason'];
+const FIELDS = ['id','url','creator','caption','publishedAt','repostedAt','savedAt','likedAt','favoritedAt','views','likes','comments','shares','duration','visibility','pinned','collection','action','dryRun','status','timestamp','reason'];
 function exportData(items, format) {
   const rows = items.map(item => Object.fromEntries(FIELDS.map(k=>[k,item[k] ?? null])));
   if (format === 'json') return JSON.stringify(rows,null,2);

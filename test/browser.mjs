@@ -113,6 +113,29 @@ function extraStates() {
     document.querySelector('[data-video-id]').replaceWith(unavailable);
     return;
   }
+  if (id==='7720000000000000003') {
+    const root=document.querySelector('[data-video-id]');
+    const save=document.createElement('button');
+    save.dataset.e2e='favorite-icon';
+    save.ariaPressed=String(!!localStorage.getItem('saved:'+id));
+    save.onclick=()=>{localStorage.setItem('saved:'+id,'1');save.ariaPressed='true';};
+    const manage=document.createElement('button');
+    manage.ariaLabel='Manage collections';
+    manage.onclick=()=>{
+      const dialog=document.createElement('dialog');
+      dialog.innerHTML='<h2>Manage collections</h2><input type="checkbox" aria-label="Reposts" aria-description="Private"><button>Done</button>';
+      const box=dialog.querySelector('input');
+      box.checked=!!localStorage.getItem('member:'+id);
+      dialog.querySelector('button').onclick=()=>{
+        if (box.checked) localStorage.setItem('member:'+id,'1');
+        dialog.remove();
+      };
+      root.append(dialog);
+      dialog.showModal();
+    };
+    root.append(save,manage);
+    return;
+  }
   for (const icon of ['like-icon','favorite-icon']) {
     const key=icon+':'+id;
     const b=document.createElement('button');
@@ -177,12 +200,17 @@ try {
   await ui.locator('[data-act=exclude]').nth(1).click();
   await fit();await screen('library');
   await act('preview');await ui.locator('iframe[title="TikTok preview"]').waitFor();await act('back');
+  assert.equal(await field('saveTo').inputValue(),'unrepost');
+  await field('saveTo').press('ArrowDown');
+  assert.equal(await field('saveTo').inputValue(),'archive');
   await field('query').fill('Osaka');
   await act('all');
   await act('review');
   assert.match(await ui.locator('.panel').innerText(),/16 videos/);
   await act('start');await ui.getByText('Dry run complete').waitFor();
   assert.equal(visits,0);
+  await act('back');await act('saved');
+  await ui.getByText('No saved reposts yet.').waitFor();
   await act('back');await act('reset');
   await act('filters');await field('viewsMin').fill('8000');await act('apply');
   await act('all');await act('review');assert.match(await ui.locator('.panel').innerText(),/16 videos/);
@@ -217,6 +245,11 @@ try {
   await tab('activity');await act('details');
   await act('back');await act('clearHistory');await act('clearNow');
   await ui.getByText('No matching activity').waitFor();
+  await act('saved');
+  assert.equal(await ui.locator('.row').count(),1);
+  assert.match(await ui.locator('.row').innerText(),/Reposted .*2026 · Saved/);
+  await act('preview');await ui.getByText('Saved locally').waitFor();
+  await act('back');await act('back');
 
   const assertVerified=async(operation,index=0)=>{
     await tab(operation==='private'||operation==='delete'?'posts':operation);
@@ -240,7 +273,17 @@ try {
     const saved=await page.evaluate(k=>Object.keys(localStorage).filter(x=>x.startsWith(k+':')).map(x=>localStorage[x]),key);
     assert.deepEqual(saved,['1']);
   }
-  await tab('reposts');await nextScan();await act('all');await act('review');await act('start');
+  await tab('reposts');await nextScan();
+  await field('saveTo').press('End');
+  assert.equal(await field('saveTo').inputValue(),'collect');
+  await field('pick').nth(3).check();
+  await ui.locator('.track').click();await act('review');
+  await ui.getByText(/Create a private Reposts/).waitFor();
+  await act('start');await ui.getByText('Batch results').waitFor({timeout:15000});
+  assert.match(await ui.locator('.panel').innerText(),/1 verified/);
+  assert.deepEqual(await page.evaluate(()=>['saved','member','sent'].map(key=>localStorage.getItem(key+':7720000000000000003'))),['1','1','1']);
+  console.log('Verified mock private Reposts collection and removal.');
+  await act('back');await nextScan();await act('all');await act('review');await act('start');
   await act('pause');await page.reload();await open();
   await ui.getByText(/Unfinished batch/).waitFor();
   await act('recover');await ui.getByText(/Interrupted batch/).waitFor();
@@ -256,6 +299,7 @@ try {
   assert.equal(records.length,128);
   assert.equal(new Set(records.map(x=>x.id)).size,128);
   assert.ok(records.every(x=>x.status==='simulated'));
+  assert.ok(records[0].repostedAt.startsWith('2026-06-24'));
   await act('back');
   await act('settings');await act('clear');await act('clearNow');
   await ui.getByText('Scan reposts').waitFor();

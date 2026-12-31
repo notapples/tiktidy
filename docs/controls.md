@@ -18,6 +18,14 @@ The viewer must be on the exact reviewed creator and video ID. For a missing tog
 
 When an action might already have reached TikTok, check the video manually before taking further action. This includes cancellation after a click, an unexpected redirect and a missing success message. **Never click the same toggle again just to see whether the first click worked.**
 
+## Optional saves before removing reposts
+
+The private collection adapter is based on **synthetic fixtures**. No signed-in desktop collection picker has been verified. TikTidy requires a matching active repost and a stable Favorites state before saving. It leaves an active favorite alone. A new favorite must become active. The same journal entry covers all subsequent changes for this video, so an interruption after a possible save cannot automatically retry the item.
+
+The collection path requires a button labeled **Manage collections** or **Add to collection** in the reviewed video viewer. A newly opened dialog must identify the collection picker. Exactly one checkbox must identify **Reposts** by accessible label or collection name field, with **Private** or **Only you** in its description or privacy field. The checked state must be explicit. TikTidy checks an unchecked box once, verifies it and submits Done or Save. It reloads the video and rechecks Favorites and membership before starting removal. It never creates a folder or changes privacy settings.
+
+If your layout lacks these controls, use the local option or manually save videos in TikTok. Check Favorites after any interrupted save. A favorite can persist even if the collection step failed.
+
 ## Implementation references
 
 These public observations informed the choice of candidate controls. They do not provide a stable TikTok API. The adapter has its own state checks, ownership rules and tests.

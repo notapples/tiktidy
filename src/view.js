@@ -47,16 +47,17 @@ function videoRow(s,x,mode,index) {
   const choose=mode==='select', excluded=choose && s.excluded.has(x.id);
   const locked=choose && (!eligible(x,s.action) || excluded);
   const selected=choose && !locked && s.selected.has(x.id);
-  const section=s.review?.section || s.section;
+  const section=mode==='saved' ? 'reposts' : s.review?.section || s.section;
   const date=dateOnly(x[SECTIONS[section][2]]);
   const state= x.visibility && VIS[x.visibility];
   const info=['@'+x.creator, x.pinned?'Pinned':'',state,date && date!=='Unavailable'?date:''].filter(Boolean);
   const views=x.viewsLabel || (Number.isFinite(x.views)?countText(x.views):null);
-  const meta=x.status ? x.reason : info.join('   ·   ');
+  const meta=mode==='saved' ? '@'+x.creator+' · '+(date==='Unavailable'?'Repost date unknown':'Reposted '+date)+' · Saved '+dateOnly(x.savedAt) :
+    x.status ? x.reason : info.join('   ·   ');
   const tooltip=x.status?meta:info.slice(0,date && date!=='Unavailable'?-1:info.length).join(' · ')+' · '+dateName(section)+' — '+date;
   return h('div',{class:'row'+(selected?' chosen':'')+(locked?' locked':''),'data-index':index,role:'listitem','aria-posinset':index+1,'aria-setsize':s.listSize},
     choose && field('pick','',{type:'checkbox','data-id':x.id,checked:selected,disabled:locked,'aria-label':'Select video '+x.id}),
-    tile(x),div('copy',h('strong',{title:nameOf(x)},nameOf(x)),h('span',{title:tooltip},meta)),
+    tile(x),div('copy',h('strong',{title:nameOf(x)},nameOf(x)),h('span',{title:mode==='saved'?meta:tooltip},meta)),
     x.status ? txt(STATUS[x.status],'badge '+x.status)
       :locked ? mini(excluded?'Excluded':'Already private')
       :views && div('views',icon('views',15),views),
@@ -118,8 +119,11 @@ function libraryView(s) {
       spacer(),s.excluded.size>0 && btn('includeAll',s.excluded.size+' excluded · Reset',null,'text'),
       !s.excluded.size && mini(countText(m)+' shown')),
     s.filterError ? div('center grow',warning(s.filterError)) : videoList(s,s.filtered,'select'),
+    s.tab==='reposts' && div('saveRow',
+      h('label','inline','Save before removal',optionList('saveTo',REPOST_OPTIONS,s.action)),
+      btn('saved','Saved reposts','favorites','quiet')),
     bottom(div('stack selection',h('strong','',countText(n)+' selected'),mini(n?'About '+eta(n)+' live':'Choose videos')),
-      spacer(),s.tab==='posts'?optionList('action',{private:'Make private',delete:'Delete posts'},s.action,{'aria-label':'Post action'}):txt(ACTIONS[s.action],'actionLabel'),
+      spacer(),s.tab==='posts'?optionList('action',{private:'Make private',delete:'Delete posts'},s.action,{'aria-label':'Post action'}):txt(ACTIONS[SECTIONS[s.tab][1]],'actionLabel'),
       switcher('dry',s.dry,'Dry run'),btn('review',['Review',icon('arrow',16)],null,'primary',{disabled:!n}))
   ];
 }
@@ -164,13 +168,16 @@ function reviewView(s) {
   return [subheading(dryRun?'Review dry run':'Review changes',exportsFor('review')),
     div('review',h('h3','',(deletion?'Delete '+n:ACTIONS[action]+' · '+n)+' · @'+s.account),
       mini('About '+eta(rows.length)+' live. Exports contain metadata only, never video files.'),
+      action==='archive' && mini('Keep links in TikTidy’s private Reposts list on this browser before removal.'),
+      action==='favorite' && mini('Keep local links and verify TikTok Favorites before removal. No TikTok folder is selected.'),
+      action==='collect' && mini('Create a private Reposts collection on TikTok first. TikTidy keeps local links and adds Favorites. If private membership can’t be verified, the favorite may remain and the repost stays.'),
       recovery && warning('Interrupted batch. Only the remaining items are listed. Any uncertain item is excluded.'),
       warning(dryRun?'Simulation only. This lists the exact targets. No account changes or live eligibility checks.':
         deletion?'You are deleting '+n+'. Recovery may be limited or unavailable. Save any videos you want to keep first.':
         {private:'Sets the audience to Only you. People who could previously view these posts will lose access.',
          unrepost:'Removes your reposts. Original videos stay with their creators.',
          unlike:'Removes your likes from these videos.',
-         unfavorite:'Removes the selected videos from Favorites, which can affect collections.'}[action])),
+         unfavorite:'Removes the selected videos from Favorites, which can affect collections.'}[sectionOf(action)==='reposts'?'unrepost':action])),
     videoList(s,rows,'review'),
     bottom(deletion?h('label','inline','Type DELETE',field('confirm','',{autocomplete:'off',maxlength:6,'aria-label':'Type DELETE'})):mini('Keep this tab open and active.'),
       spacer(),btn('start',dryRun?'Run simulation':deletion?'Delete '+n:'Confirm '+n,null,deletion?'danger':'primary',{disabled:deletion}))];
@@ -178,13 +185,14 @@ function reviewView(s) {
 
 function previewView(s) {
   const x=s.preview;
-  const section=s.review?.section || (x.action ? Object.keys(SECTIONS).find(k=>SECTIONS[k][1]===x.action) || 'posts' : s.section);
+  const section=x.savedAt ? 'reposts' : s.review?.section || (x.action ? sectionOf(x.action) : s.section);
   return [subheading('Preview',linkOut(x.url,'Open original')),div('scroller grow preview',
     h('iframe',{src:ORIGIN+'/player/v1/'+x.id+'?autoplay=0&rel=0',title:'TikTok preview',referrerpolicy:'no-referrer',allowfullscreen:true}),
     div('stack',h('h3','','@'+x.creator),h('p','',nameOf(x)),
       infoLine('Video ID',x.id),infoLine('Published',dateOnly(x.publishedAt)),
       section!=='posts' && infoLine(dateName(section),dateOnly(x[SECTIONS[section][2]])),
       infoLine('Visibility',VIS[x.visibility]),infoLine('Pinned',x.pinned==null?null:x.pinned?'Yes':'No'),
+      x.savedAt && infoLine('Saved locally',dateOnly(x.savedAt)),
       x.collection && infoLine('Collection',x.collection),
       x.status && infoLine(STATUS[x.status],x.reason),
       ...Object.entries(COUNTERS).map(([k,v])=>infoLine(v,k==='views' && x.viewsLabel || metric(x,k))),
@@ -224,6 +232,7 @@ function activityView(s) {
   const shown=history.filter(x=>!s.historyFilter || (s.historyFilter==='dry' ? x.dryRun : !x.dryRun && x.action===s.historyFilter));
   const pending=s.journal.active;
   return [panelTitle('Activity',optionList('historyFilter',{'':'All batches',dry:'Dry runs',...ACTIONS},s.historyFilter,{'aria-label':'Filter activity'}),
+    btn('saved','Saved reposts','favorites','quiet'),
     btn('clearHistory','Clear history',null,'quiet',{disabled:!history.length})),
     pending && div('notice',txt('Unfinished batch · '+ACTIONS[pending.action]),spacer(),btn('recover','Review',null,'outline'),btn('discard','Discard',null,'quiet')),
     shown.length ? div('scroller grow',...shown.map(x=>btn('details',[

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — 2026-12-31
+
+- Added optional local repost links, TikTok Favorites and an experimental check for an existing private TikTok collection named Reposts before removing reposts.
+- Preserved available repost dates across review, recovery, activity and export. Saved links show the local save date separately.
+- Added fixture tests for the save sequence, ambiguous controls, interruptions and account-specific storage. Live compatibility remains unverified.
+
 ## 0.1.0 — 2026-12-25
 
 First public preview. The working name changed from TokSweep to **TikTidy** before publication to distinguish it from an existing project.

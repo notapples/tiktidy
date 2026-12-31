@@ -13,7 +13,7 @@ function mount() {
   function reset(tab) {
     Object.assign(s,{section:tab,tab,screen:'',items:[],filtered:[],plan:[],scanned:false,coverage:'',
       selected:new Set(),excluded:new Set(),action:SECTIONS[tab][1],dry:true,filters:{},sort:'scan',offset:0,
-      review:null,preview:null,summary:null,listRows:[],batch:null,filterError:''});
+      saved:[],review:null,preview:null,summary:null,listRows:[],batch:null,filterError:''});
   }
   reset('reposts');
   function syncAccount() {
@@ -63,6 +63,9 @@ function mount() {
       txt(countText(s.found)+' discovered','muted'),mini('Keep TikTok open. Stopping keeps the current results.'),
       btn('stop','Stop scan','stop','outline'))];
     switch (s.screen) {
+      case 'saved': return [subheading('Reposts',exportsFor('saved')),
+        div('review',mini('Private links for @'+s.account+' in this browser. Videos can become unavailable.')),
+        s.saved.length ? videoList(s,s.saved,'saved') : div('center grow','No saved reposts yet.')];
       case 'preview': return previewView(s);
       case 'progress': return progressView(s);
       case 'filters': return filtersView(s);
@@ -154,7 +157,7 @@ function mount() {
     if (!rows.length) throw new SweepError('layout','No unprocessed videos remain. Discard the saved batch to archive its results.');
     s.review={rows,action,dryRun,recovery,account:s.account};
     s.summary=null;
-    s.review.section=Object.keys(SECTIONS).find(k=>SECTIONS[k][1]===action) || 'posts';
+    s.review.section=sectionOf(action);
     go('review');
   }
   function halt(emergency,reason) {
@@ -265,7 +268,7 @@ function mount() {
   }
   function askClear(key) {
     const messages={
-      clear:['Clear local data for @'+s.account+'?','Removes preferences, history and any unfinished work for this account. Other accounts keep their history.'],
+      clear:['Clear local data for @'+s.account+'?','Removes saved repost links, preferences, history and any unfinished work for this account. Other accounts keep their history.'],
       clearHistory:['Clear your activity history?','Removes stored results for this account. Unfinished work is kept.'],
       discard:['Discard unfinished work?','Archives recorded results and cancels all remaining items. No account changes will be sent.']
     };
@@ -312,7 +315,11 @@ function mount() {
     } else if (act==='settings') s.tab=s.tab==='settings'?s.section:'settings';
     else if (act==='recenter') pref('position',null);
     else if (act==='back') back();
-    else if (act==='scan') return scan();
+    else if (act==='saved') {
+      ensureAccount();
+      s.saved=s.journal.savedReposts();
+      go('saved');
+    } else if (act==='scan') return scan();
     else if (act==='filters' || act==='exportPage') go(act);
     else if (act==='apply') filterDraft();
     else if (act==='reset') { s.filters={};go(''); }
@@ -346,7 +353,7 @@ function mount() {
       s.status='';go('summary');
     } else if (act==='retry') {
       const {rows,head}=s.summary;
-      review(rows.filter(x=>x.status==='failed' && x.retryable).map(x=>({id:x.id,creator:x.creator,url:x.url})),head.action,false);
+      review(rows.filter(x=>x.status==='failed' && x.retryable).map(x=>({id:x.id,creator:x.creator,url:x.url,repostedAt:x.repostedAt})),head.action,false);
     } else if (act==='recover') {
       ensureAccount();
       const snap=await withLease(()=>s.journal.recovery());
@@ -392,7 +399,9 @@ function mount() {
         if (checked && !yes) s.error='Notifications are unavailable or blocked.';
         pref('notify',yes);
       } else if (name==='dry') s.dry=checked;
-      else if (name==='action') {s.action=value;s.selected.clear();s.dry=true;}
+      else if (name==='saveTo' && s.section==='reposts' && Object.hasOwn(REPOST_OPTIONS,value)) {
+        s.action=value;s.dry=true;
+      } else if (name==='action') {s.action=value;s.selected.clear();s.dry=true;}
       else if (['sort','status','historyFilter'].includes(name)) {s[name]=value;s.offset=0;}
       else return;
       render(focus);

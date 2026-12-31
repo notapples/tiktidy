@@ -272,3 +272,66 @@ test('already-private posts skip mutating clicks', async () => {
   assert.equal((await result).status, 'skipped');
   assert.deepEqual(events, ['video-privacy-settings']);
 });
+
+function collectionFixture({privacy='Private', favorite=false, member=false, persist=true, duplicate=false}={}) {
+  const changes=[];
+  let removed=false;
+  function render() {
+    const doc=detail(repost+'<button data-e2e="favorite-icon"></button><button aria-label="Manage collections"></button>');
+    const [remove,save,manage]=doc.querySelectorAll('button');
+    if (removed) remove.ariaLabel='Repost';
+    remove.onclick=()=>{changes.push('remove');removed=true;remove.ariaLabel='Repost';};
+    save.ariaPressed=String(favorite);
+    save.onclick=()=>{changes.push('favorite');favorite=!favorite;save.ariaPressed=String(favorite);};
+    manage.onclick=()=>{
+      const dialog=doc.createElement('div');
+      dialog.setAttribute('role','dialog');
+      const row='<input type="checkbox" aria-label="Reposts" aria-description="'+privacy+'">';
+      dialog.innerHTML='<h2>Manage collections</h2>'+row+(duplicate?row:'')+'<button>Done</button>';
+      const box=dialog.querySelector('input');
+      box.checked=member;
+      box.onclick=()=>{changes.push('collect');member=persist && box.checked;};
+      dialog.querySelector('button').onclick=()=>dialog.remove();
+      doc.body.append(dialog);
+    };
+    return doc;
+  }
+  return {changes,render};
+}
+test('a verified private collection precedes removal with one journal intent',async()=>{
+  for (const existing of [false,true]) {
+    const {changes,render}=collectionFixture({favorite:existing,member:existing});
+    const {result,events}=run(render(),'unrepost',{saveTo:'collect',refresh:render});
+    assert.equal((await result).status,'success');
+    assert.deepEqual(changes,existing?['remove']:['favorite','collect','remove']);
+    assert.equal(events.filter(x=>x==='commit').length,1);
+  }
+});
+test('missing privacy, public, duplicate and nonpersistent collections block removal',async()=>{
+  for (const options of [{privacy:''},{privacy:'Public'},{duplicate:true},{persist:false}]) {
+    const {changes,render}=collectionFixture({...options,favorite:true});
+    const {result}=run(render(),'unrepost',{saveTo:'collect',refresh:render});
+    await assert.rejects(result,/private Reposts collection/);
+    assert.deepEqual(changes,options.persist===false?['collect']:[]);
+  }
+});
+test('Favorites mode verifies a fresh page and never toggles an existing favorite off',async()=>{
+  const {changes,render}=collectionFixture({favorite:true});
+  await run(render(),'unrepost',{saveTo:'favorite',refresh:render}).result;
+  assert.deepEqual(changes,['remove']);
+  const stale=collectionFixture();
+  await assert.rejects(run(stale.render(),'unrepost',{saveTo:'favorite',refresh:collectionFixture().render}).result,/verify Favorites/);
+  assert.deepEqual(stale.changes,['favorite']);
+});
+test('cancellation after saving and a favorite on another post both prevent removal',async()=>{
+  const ctrl=new AbortController();
+  const {changes,render}=collectionFixture();
+  const doc=render();
+  doc.querySelector('[data-e2e="favorite-icon"]').addEventListener('click',()=>ctrl.abort());
+  await assert.rejects(run(doc,'unrepost',{saveTo:'favorite',refresh:render,signal:ctrl.signal}).result,{name:'AbortError'});
+  assert.deepEqual(changes,['favorite']);
+  const wrong=render();
+  wrong.querySelector('[data-e2e="favorite-icon"]').dataset.videoId='123';
+  await assert.rejects(run(wrong,'unrepost',{saveTo:'favorite',refresh:render}).result,/another video/);
+  assert.deepEqual(changes,['favorite']);
+});

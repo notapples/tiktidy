@@ -1,3 +1,9 @@
+# Verification record for 0.2.0
+
+The build comparison, syntax check and all 86 local test cases passed on Node 24.22.3. The packaged script passed the isolated Chromium 156.0.8078.79 suite, including local link retention, dry runs, private collection membership before removal, interrupted batch recovery and date export.
+
+The collection picker is a synthetic fixture. Its markup and behavior remain unverified on live TikTok. No live account changes were made.
+
 # Verification record for 0.1.0
 
 ## Read-only desktop inspection

@@ -8,7 +8,7 @@ Review TikTok reposts, published videos, likes and favorites in one desktop pane
 
 **[Install TikTidy for Tampermonkey/Violentmonkey](https://raw.githubusercontent.com/notapples/tiktidy/main/TikTidy.user.js)** · [Safety and privacy](SECURITY.md) · [Troubleshooting](docs/troubleshooting.md) · [Test results](docs/testing.md)
 
-**0.1.0 · Experimental preview.** All five actions passed tests on simulated pages. Live inspection was read-only. Real account changes and compatibility with every TikTok layout remain unverified.
+**0.2.0 · Experimental preview.** The save and removal flows have been tested on simulated pages. Live inspection was read-only. Real account changes and compatibility with every TikTok layout remain unverified.
 
 > **Before scanning**
 >
@@ -43,11 +43,25 @@ No subscription, setup server, API keys, build tools or additional accounts are 
 
 Keep the tab open and active. Drag the title bar to move the panel. Minimize to keep working or press **Alt + Shift + X** in the main tab to stop. **Pause** aborts outstanding waits. A change already sent to TikTok cannot be recalled. Check **Activity** for results and manually review anything marked uncertain. After a refresh, unfinished work requires a fresh review and confirmation.
 
+## Save reposts before removing them
+
+After scanning **Reposts**, choose **Save before removal**. The default is **Don’t save**. Changing the option turns **Dry run** back on. Simulations never add links or favorites.
+
+| Option | What happens before each live removal |
+| --- | --- |
+| TikTidy only | Save a private link for this account in this browser. A failed storage check stops the batch. |
+| TikTidy + TikTok Favorites | Also favorite the video unless already saved. Verify Favorites on a fresh page. |
+| TikTidy + private TikTok “Reposts” | **Create a private collection named Reposts on TikTok first.** Also verify membership in that collection on a fresh page. |
+
+The collection option is experimental. Desktop TikTok may lack the required [controls and privacy labels](docs/controls.md). If TikTidy cannot verify the requested save, it leaves the repost in place. A link or favorite already added can remain. Check Activity before trying again.
+
+Find local links under **Activity → Saved reposts**. You can preview, open or export them. The repost date appears only when TikTok supplies it. The saved date shows when TikTidy last stored the link. Clearing history keeps these links. Clearing local data removes them. Neither links nor favorites preserve a video if its creator makes it unavailable.
+
 ## Scope and privacy
 
 - The script reads visible website controls. No backend, cookie access, authentication tokens, telemetry or remote code dependencies. TikTok still serves its own pages, covers and [embedded previews](https://developers.tiktok.com/docs/en/embed-player).
 - Your userscript manager (Tampermonkey/Violentmonkey) stores preferences and separate progress and history per account handle. **Settings → Clear local data** removes the current account’s saved work and resets shared preferences. Previously downloaded files stay on disk.
-- TikTidy operates on profile videos and their viewers. It does not automate the Studio table, photo posts, drafts or collection folders. Missing tabs, unsupported languages, blocked frames and ambiguous buttons may prevent action. Web Locks coordinate tabs in one browser profile only.
+- TikTidy operates on profile videos and their viewers. It does not automate the Studio table, photo posts, drafts or creating collection folders. Missing tabs, unsupported languages, blocked frames and ambiguous buttons may prevent action. Web Locks coordinate tabs in one browser profile only.
 - [Scanner details](docs/scanning.md) · [Action checks](docs/controls.md) · [Research and limitations](docs/research.md) · [Development](CONTRIBUTING.md) · [Release notes](CHANGELOG.md)
 
 MIT © notapples. Independent project with no TikTok affiliation.

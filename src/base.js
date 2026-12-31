@@ -5,7 +5,16 @@ const SECTIONS = {
   likes: ['Likes', 'unlike', 'likedAt', 'Like'],
   favorites: ['Favorites', 'unfavorite', 'favoritedAt', 'Favorite']
 };
-const ACTIONS = { unrepost: 'Remove reposts', private: 'Make private', delete: 'Delete posts', unlike: 'Unlike videos', unfavorite: 'Remove favorites' };
+const REPOST_OPTIONS = {
+  unrepost:'Don’t save',
+  archive:'TikTidy only',
+  favorite:'TikTidy + TikTok Favorites',
+  collect:'TikTidy + private TikTok “Reposts”'
+};
+const sectionOf = action => Object.hasOwn(REPOST_OPTIONS,action) ? 'reposts' :
+  Object.keys(SECTIONS).find(k=>SECTIONS[k][1]===action) || 'posts';
+const ACTIONS = { unrepost: 'Remove reposts', archive:'Save links and remove reposts',
+  favorite:'Favorite and remove reposts', collect:'Save to Reposts and remove reposts', private: 'Make private', delete: 'Delete posts', unlike: 'Unlike videos', unfavorite: 'Remove favorites' };
 class SweepError extends Error {
   constructor(code, message) {
     super(message);

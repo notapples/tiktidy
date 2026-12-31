@@ -8,7 +8,7 @@ const storage = {
   keys: () => GM_listValues()
 };
 function historyRow(item, action, dryRun, result) {
-  return {id:item.id,creator:item.creator,url:canonical(item),action,dryRun,...result,timestamp:isoNow()};
+  return {id:item.id,creator:item.creator,url:canonical(item),repostedAt:item.repostedAt ?? null,action,dryRun,...result,timestamp:isoNow()};
 }
 function progressOf(rows) {
   const counts={done:0,failed:0,skipped:0,uncertain:0};
@@ -35,6 +35,26 @@ class Journal {
     }
     catch { throw new SweepError('storage','Could not save progress. Check Tampermonkey storage before continuing.'); }
   }
+  // One key per video, independent of the rolling ten-batch history.
+  saveRepost(item) {
+    assertTarget(item,'unrepost',this.account);
+    const key='repost-'+item.id;
+    const prior=this.read(key);
+    this.put(key,{id:item.id,creator:item.creator,repostedAt:item.repostedAt ?? prior?.repostedAt ?? null,
+      savedAt:isoNow()});
+  }
+  savedReposts() {
+    const rows=[];
+    for (const key of this.db.keys()) {
+      if (!key.startsWith(this.prefix+'repost-')) continue;
+      const x=this.db.get(key);
+      if (!x || key!==this.prefix+'repost-'+x.id) throw new SweepError('storage','Invalid saved repost.');
+      const row={...x,url:canonical(x),collection:'Reposts'};
+      assertTarget(row,'unrepost',this.account);
+      rows.push(row);
+    }
+    return rows.sort((a,b)=>timeOf(b.savedAt)-timeOf(a.savedAt));
+  }
   get active() { return this.read('active'); }
   create(action, dryRun, items) {
     if (this.active) throw new SweepError('lock','Review the interrupted batch in Activity before starting another.');
@@ -47,7 +67,7 @@ class Journal {
     }
     if (!items.length) throw new SweepError('layout','Select at least one eligible video.');
     for (let i=0;i<items.length;i+=BLOCK)
-      this.put(id+':plan:'+i/BLOCK,items.slice(i,i+BLOCK).map(x=>[x.id,x.creator]));
+      this.put(id+':plan:'+i/BLOCK,items.slice(i,i+BLOCK).map(x=>[x.id,x.creator,x.repostedAt ?? null]));
     const head={id,action,dryRun,total:items.length,cursor:0,pending:false,elapsed:0,started:isoNow()};
     this.save(head);
     return head;
@@ -89,10 +109,10 @@ class Journal {
         (head.pending && (head.dryRun || head.cursor===head.total)))
       throw new SweepError('storage','The stored progress is inconsistent. Check your account manually.');
     const seen=new Set();
-    const items=this.readPages(head,'plan',head.total).map(([id,creator])=>{
+    const items=this.readPages(head,'plan',head.total).map(([id,creator,repostedAt=null])=>{
       if (seen.has(id)) throw new SweepError('storage','Duplicate target in recovery data. Check your account manually.');
       seen.add(id);
-      const x={id,creator,url:canonical({id,creator})};
+      const x={id,creator,repostedAt,url:canonical({id,creator})};
       assertTarget(x,head.action,this.account);
       return x;
     });
@@ -212,6 +232,8 @@ class Batch {
         return;
       } else {
         if (this.results.length) await delay(this.pace,signal);
+        this.check(signal);
+        if (sectionOf(this.action)==='reposts' && this.action!=='unrepost') this.journal.saveRepost(item);
         for (let attempt=0;attempt<2;attempt++) {
           this.check(signal);
           try {

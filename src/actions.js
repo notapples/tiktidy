@@ -24,7 +24,7 @@ const actionUI = {
   unfavorite: '[data-e2e="favorite-icon"], [data-e2e="browse-save-icon"], [data-e2e="browse-favorite-icon"]'
 };
 
-async function performAction({ doc, item, action, account, signal, guard, commit, refresh }) {
+async function performAction({ doc, item, action, saveTo, account, signal, guard, commit, refresh }) {
   const fail = (code, message) => { throw new SweepError(code, message); };
   const skipped = reason => ({ status: 'skipped', reason });
   const success = reason => ({ status: 'success', reason });
@@ -178,29 +178,30 @@ async function performAction({ doc, item, action, account, signal, guard, commit
   if (unavailable()) return skipped('Video unavailable or removed.');
 
   if (!ownerOnly) {
-    const states = {
+    const labels = {
       unrepost: [/^(?:undo|remove|delete) (?:your )?repost$/i, /^(?:add )?repost(?: this video)?$/i],
       unlike: [/^(?:unlike|remove like)(?: (?:this )?(?:video|post))?$/i, /^like(?: (?:this )?(?:video|post))?$/i],
       unfavorite: [/^(?:remove from (?:your )?favorites|unfavorite)$/i, /^(?:add to (?:your )?favorites|favorite)$/i]
-    }[action];
+    };
     let shareOpened = false;
-    function readToggle() {
+    function readToggle(kind = action) {
+      const states = labels[kind];
       const root = scope();
       if (!root) return null;
-      const markers = [...root.querySelectorAll(actionUI[action])].filter(el =>
+      const markers = [...root.querySelectorAll(actionUI[kind])].filter(el =>
         !el.closest(actionUI.exclude) && visible(el.closest('button,[role="button"]') || el));
       if (markers.length > 1) fail('layout', 'Multiple video actions match this post.');
       let marker = markers[0];
-      if (!marker && shareOpened) {
+      if (!marker && kind === 'unrepost' && shareOpened) {
         const portal = one(doc, actionUI.shareMenuItem);
         if (portal && !portal.closest(actionUI.row)) marker = portal;
       }
-      if (!marker && action !== 'unrepost' && root !== doc) {
-        const accessible = action === 'unlike'
+      if (!marker && kind !== 'unrepost' && root !== doc) {
+        const accessible = kind === 'unlike'
           ? 'button[aria-pressed][aria-label^="Like video" i], button[aria-label^="Unlike video" i]'
           : 'button[aria-label^="Remove from Favorites" i], button[aria-label^="Add to Favorites" i]';
         const candidates = all(root, accessible).filter(el => !el.closest(actionUI.exclude));
-        if (action === 'unlike' && root.matches(actionUI.row)) {
+        if (kind === 'unlike' && root.matches(actionUI.row)) {
           for (const el of all(root, 'button[aria-pressed]')) {
             const name = el.getAttribute('aria-label') || text(el);
             if (!el.closest(actionUI.exclude) && /^[\d,.]+[KMB]? likes?$/i.test(name)) candidates.push(el);
@@ -208,8 +209,8 @@ async function performAction({ doc, item, action, account, signal, guard, commit
         }
         if (candidates.length === 1) marker = candidates[0];
       }
-      const tag = action === 'unrepost' && one(root, actionUI.tag);
-      const tagButton = action === 'unrepost' && one(root, actionUI.tagAction);
+      const tag = kind === 'unrepost' && one(root, actionUI.tag);
+      const tagButton = kind === 'unrepost' && one(root, actionUI.tagAction);
       if (!marker) {
         const tagLabel = tagButton && (tagButton.getAttribute('aria-label') || tagButton.title || text(tagButton));
         if (tag && tagButton && root.matches?.(actionUI.row) && /^you reposted(?: this)?$/i.test(text(tag)) &&
@@ -233,12 +234,12 @@ async function performAction({ doc, item, action, account, signal, guard, commit
             signals.add(true);
           }
           // A toggle named "Like video" may keep that name while pressed.
-          const staticName = action === 'unlike' && pressedState === 'true' && /^like video$/i.test(normalized);
+          const staticName = kind === 'unlike' && pressedState === 'true' && /^like video$/i.test(normalized);
           if (!staticName && states[1].test(normalized)) signals.add(false);
         }
       }
       if (signals.size !== 1 || (signals.has(false) && (tag || tagButton))) return null;
-      if (action === 'unrepost' && signals.has(true) && !removalLabel) return null;
+      if (kind === 'unrepost' && signals.has(true) && !removalLabel) return null;
       return { node, on: signals.has(true), pressed: pressedState };
     }
     // Only open a recognized Share menu. Never choose a recipient, fall
@@ -263,11 +264,112 @@ async function performAction({ doc, item, action, account, signal, guard, commit
     const first = await wait(readToggle, noToggle, 4500, true);
     await delay(350, signal);
     check();
-    const current = readToggle();
+    let current = readToggle();
     if (!current || current.on !== first.on) fail('layout', 'The action state changed while the post was loading.');
     if (!current.on) return skipped('Already removed.');
+    const saveFavorite = action==='unrepost' && (saveTo==='favorite' || saveTo==='collect');
+    const favorite = () => readToggle('unfavorite');
+    const saveError = 'Could not verify Favorites. Repost removal was not started.';
+    const collectionError = 'Could not verify the private Reposts collection. Repost removal was not started.';
+
+    // Accept only an explicit, post-scoped collection picker. A folder name
+    // by itself, a lock icon or a generic success toast cannot prove privacy.
+    async function collection(verifyOnly) {
+      const trigger = () => {
+        const root=scope();
+        return root && root!==doc && one(root,
+          'button[aria-label="Manage collections" i], button[aria-label="Add to collection" i]');
+      };
+      await wait(trigger,collectionError);
+      click(trigger);
+      expected='[role="checkbox"], input[type="checkbox"]';
+      function picker() {
+        const dialog=dialogs()[0];
+        if (!dialog || !scope()) return null;
+        validateTarget(dialog);
+        const title=one(dialog,'h1,h2,h3,[role="heading"]');
+        if (!/^(?:manage collections|add to collections?)$/i.test(text(title))) return null;
+        return dialog;
+      }
+      function membership() {
+        const dialog=picker();
+        if (!dialog) return null;
+        const names=el=>[el.getAttribute('aria-label'),text(one(el,'[data-e2e="collection-name"]'))].filter(Boolean);
+        const rows=all(dialog,expected).filter(el=>names(el).includes('Reposts'));
+        if (rows.length!==1) return null;
+        const node=rows[0];
+        validateTarget(node);
+        if (names(node).some(name=>name!=='Reposts')) return null;
+        const privacy=[node.getAttribute('aria-description'),text(one(node,'[data-e2e="collection-privacy"]'))].filter(Boolean);
+        if (!privacy.length || !privacy.every(value=>/^(?:private|only you)$/i.test(value))) return null;
+        const aria=node.getAttribute('aria-checked');
+        const checked=node.matches('input') ? String(node.checked) : aria;
+        if (!['true','false'].includes(checked) || node.indeterminate || (aria!==null && aria!==checked)) return null;
+        return {node,on:checked==='true'};
+      }
+      const entry=await wait(membership,collectionError);
+      if (!entry.on) {
+        if (verifyOnly) fail('ambiguous',collectionError);
+        click(()=>{
+          const row=membership();
+          return row && !row.on && row.node===entry.node ? row.node : null;
+        },true);
+        await wait(()=>membership()?.on,collectionError);
+      }
+      const done=()=>{
+        if (!membership()?.on) return null;
+        const buttons=all(picker(),'button').filter(el=>/^(?:done|save)$/i.test(text(el)));
+        return buttons.length===1 ? buttons[0] : null;
+      };
+      await wait(done,collectionError);
+      click(done,true);
+      await wait(()=>!dialogs().length,collectionError);
+      expected='';
+    }
+    if (saveFavorite) {
+      if (!refresh) fail('layout',saveError);
+      validateTarget(current.node);
+      const initial=await wait(favorite,saveError);
+      await delay(350,signal);
+      check();
+      const state=favorite();
+      if (!state || state.on!==initial.on || !readToggle()?.on) fail('layout',saveError);
+      validateTarget(state.node);
+      if (!state.on) {
+        click(()=>{
+          const next=favorite();
+          return next && !next.on && next.node===state.node && readToggle()?.on ? next.node : null;
+        },true);
+        await wait(()=>favorite()?.on,saveError);
+      }
+      if (saveTo==='collect') {
+        validateTarget(favorite()?.node);
+        await collection(false);
+      }
+      check();
+      doc=await refresh();
+      shareOpened=false;
+      viewer=null;
+      await wait(scope,saveError);
+      await wait(()=>favorite()?.on,saveError);
+      if (saveTo==='collect') {
+        validateTarget(favorite()?.node);
+        await collection(true);
+      }
+      revealRepost();
+      await wait(()=>readToggle()?.on,saveError);
+      await delay(350,signal);
+      check();
+      current=readToggle();
+      if (!current?.on) fail('layout',saveError);
+    }
     const before = new Set(all(doc, actionUI.notices).map(text));
     click(() => {
+      if (saveFavorite) {
+        const saved=favorite();
+        if (!saved?.on) fail('layout',saveError);
+        validateTarget(saved.node);
+      }
       const result = readToggle();
       return result?.on && result.node === current.node ? result.node : null;
     }, true);
@@ -307,6 +409,10 @@ async function performAction({ doc, item, action, account, signal, guard, commit
     await delay(650, signal);
     check();
     if (!changed()) fail('ambiguous', unknown);
+    if (saveFavorite && !favorite()?.on) fail('ambiguous','Check Favorites and repost status manually.');
+    if (saveTo==='collect') return success('Verified private Reposts membership and removal.');
+    if (saveTo==='favorite') return success('Verified Favorites and repost removal.');
+    if (saveTo==='archive') return success('Saved link locally and verified repost removal.');
     return success('TikTok confirmed removal.');
   }
 
