@@ -148,9 +148,69 @@ function dmCurrent(doc,item) {
   return row;
 }
 
-async function scanDMs({doc,account,signal,onItems,inspect}) {
+function dmScroller(inbox) {
+  const list=dmOnly(dmVisible(inbox,DM_LIST));
+  if (!list) return null;
+  for (let node=list.querySelector(DM_CONVERSATION)?.parentElement;node && list.contains(node);node=node.parentElement) {
+    if (node.clientHeight && node.scrollHeight>node.clientHeight &&
+        /^(auto|scroll|overlay)$/.test(inbox.defaultView.getComputedStyle(node).overflowY)) return node;
+  }
+  return null;
+}
+
+async function dmRestore(doc,item,signal) {
+  const inbox=dmInbox(doc,item.account);
+  if (inbox!==item.row.ownerDocument) dmFail('Inbox changed. Rescan Messages.');
+  const hasRow=()=>dmVisible(inbox,DM_ROW).some(row=>dmIdentity(row)===item.id);
+  if (item.scroller && !hasRow()) {
+    if (dmScroller(inbox)!==item.scroller) dmFail('Inbox changed. Rescan Messages.');
+    item.scroller.scrollTop=item.offset;
+    for (let i=0;i<12 && !hasRow();i++) {
+      await delay(150,signal);
+      if (dmInbox(doc,item.account)!==inbox) dmFail('Inbox changed. Rescan Messages.');
+    }
+  }
+  return dmCurrent(inbox,item);
+}
+
+async function scanDMs(options) {
+  const {doc,account,signal,onProgress}=options;
   checkPage(doc,account);
   const inbox=dmInbox(doc,account);
+  const scroller=dmScroller(inbox);
+  const seen=new Set(), skipped=new Set();
+  const initial=scroller?.scrollTop;
+  let idle=0,limit=true,unknown=0;
+  try {
+    if (initial) {scroller.scrollTop=0;await delay(500,signal);}
+    for (let step=0;step<600;step++) {
+      signal.throwIfAborted();
+      if (dmInbox(doc,account)!==inbox || (scroller && !scroller.isConnected))
+        dmFail('Inbox changed. Rescan Messages.');
+      const before=seen.size;
+      const stats=await dmWindow(options,inbox,scroller,seen,skipped);
+      if (!scroller) return stats;
+      unknown+=stats.unknownProfiles;
+      onProgress?.(seen.size);
+      const pos=scroller.scrollTop;
+      const end=pos+scroller.clientHeight>=scroller.scrollHeight-1;
+      idle=end && before===seen.size ? idle+1 : 0;
+      if (idle>=6) {limit=false;break;}
+      if (!end) scroller.scrollTop=pos+Math.ceil(scroller.clientHeight*0.75);
+      await delay(end?750:450,signal);
+    }
+    if (!seen.size) dmFail('No readable chats found. Wait for names to appear and try again.');
+    return {complete:false,reason:'Checked '+countText(seen.size)+' unique chats. '+
+      (skipped.size?countText(skipped.size)+' unresolved IDs. ':'')+
+      (unknown?countText(unknown)+' inconclusive profile checks. ':'')+
+      (limit?'Scroll limit reached.':'No more chats loaded.')};
+  } finally {
+    if (scroller?.isConnected && doc.location.pathname.startsWith('/messages')) scroller.scrollTop=initial;
+  }
+}
+
+async function dmWindow({doc,account,signal,onItems,inspect},inbox,scroller,seen,skipped) {
+  const offset=scroller?.scrollTop;
   const rows=dmVisible(inbox,DM_ROW);
   const counts=new Map();
   for (const row of rows) {
@@ -165,8 +225,15 @@ async function scanDMs({doc,account,signal,onItems,inspect}) {
     }
     signal.throwIfAborted();
     if (!row.isConnected || !scanVisible(row)) {unsupported++;continue;}
+    const key=dmIdentity(row);
+    if (scroller && seen.has(key)) continue;
     const info=dmRead(row,account);
-    if (!info || counts.get(info.id)!==1) {unsupported++;continue;}
+    if (!info || counts.get(info.id)!==1) {
+      if (key) skipped.add(key);
+      unsupported++;continue;
+    }
+    skipped.delete(key);
+    seen.add(key);
     let profile='';
     if (inspect && info.handle) {
       profile=await inspect(info.handle,signal);
@@ -176,11 +243,12 @@ async function scanDMs({doc,account,signal,onItems,inspect}) {
     }
     const match=dmMatch(info,profile);
     if (!match) continue;
-    const item={...info,...match,row,profile};
+    const item={...info,...match,row,profile,scroller,offset};
     if (inspect && dmCurrent(inbox,item)!==row) dmFail('The chat list changed. Scan again.');
     onItems([item]);
   }
   const checked=rows.length-unsupported;
+  if (scroller) return {unknownProfiles};
   if (!checked && rows.some(row=>row.matches(DM_CONVERSATION)))
     dmFail('No readable, uniquely identified chats. Scroll until names appear and scan again.');
   return {complete:false,reason:'Checked '+countText(checked)+' of '+countText(rows.length)+' loaded chats. '+
@@ -252,6 +320,7 @@ async function deleteDM({doc,item,account,signal,commit,inspect}) {
     }
     dmFail(reason);
   };
+  await dmRestore(doc,item,signal);
   current();
   if (item.profile && await inspect(item.handle,signal)!==item.profile)
     return {status:'skipped',reason:'Profile changed or unavailable. Rescan to review it.'};

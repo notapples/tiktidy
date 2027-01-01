@@ -61,7 +61,7 @@ function mount() {
   }
   function screen() {
     if (s.scanning) return [div('center grow',div('spinner'),h('h2','','Scanning '+SECTIONS[s.section][0]),
-      txt(countText(s.found)+' discovered','muted'),mini('Keep TikTok open. Stopping keeps the current results.'),
+      txt((s.tab==='dms'?countText(s.checkedDMs)+' checked · ':'')+countText(s.found)+' discovered','muted'),mini('Keep TikTok open. Stopping keeps the current results.'),
       btn('stop','Stop scan','stop','outline'))];
     switch (s.screen) {
       case 'saved': return [subheading('Reposts',exportsFor('saved')),
@@ -173,7 +173,7 @@ function mount() {
     const site=new Site(s.account,s.prefs.companion && (s.tab!=='dms'||checkProfiles));
     const ctrl=new AbortController();
     const map=new Map();
-    s.busy=true;s.found=0;s.scanning=ctrl;
+    s.busy=true;s.found=0;s.checkedDMs=0;s.scanning=ctrl;
     render();
     try {
       const result=await withLease(()=>site.scan(s.tab,ctrl.signal,items=>{
@@ -181,7 +181,7 @@ function mount() {
         mergeItems(map,items,s.tab,s.account);
         s.found=map.size;
         render();
-      },checkProfiles));
+      },checkProfiles,n=>{if (n!==s.checkedDMs) {s.checkedDMs=n;render();}}));
       reset(s.tab);
       s.coverage=result.complete && map.size?'':result.reason;
       s.scanned=true;
@@ -320,7 +320,7 @@ function mount() {
     else if (act==='locate') {
       ensureAccount();
       const item=s.listRows.find(x=>x.id===id);
-      const row=dmCurrent(dmInbox(document,s.account),item);
+      const row=await dmRestore(document,item,new AbortController().signal);
       row.scrollIntoView({block:'center'});
       row.animate([{outline:'3px solid #ff4167'},{outline:'3px solid transparent'}],3000);
       s.open=false;accountWatch();

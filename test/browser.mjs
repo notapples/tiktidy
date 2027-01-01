@@ -359,6 +359,25 @@ try {
   assert.match(await ui.locator('.panel').innerText(),/Checked 20 of 30 loaded chats\. 10 skipped/);
   await fit();
   console.log('Verified new DM inbox, unreadable placeholders and preview isolation.');
+  await page.evaluate(()=>{
+    const list=document.querySelector('[data-e2e="dm-new-conversation-list"]');
+    list.style.cssText='height:100px;overflow-y:auto';
+    const row=list.firstChild.cloneNode(true);
+    row.style.height='250px';
+    row.querySelector('span').textContent='User';
+    list.replaceChildren(row);
+    list.onscroll=()=>{
+      const id=list.scrollTop>=100?'0:1:100:500':'0:1:100:200';
+      row.dataset.conversationId=id;
+      row.firstChild.dataset.convId=id;
+      row.firstChild.id='more-action-icon-'+id;
+    };
+  });
+  await act('scan');
+  await ui.getByText(/Checked 2 unique chats/).waitFor({timeout:12000});
+  assert.equal(await field('pick').count(),2);
+  assert.equal(await page.locator('[data-e2e="dm-new-conversation-list"]').evaluate(el=>el.scrollTop),0);
+  console.log('Verified auto-scroll, recycled chat IDs and scroll restoration.');
   await page.goto('https://www.tiktok.com/messages');
   await open();
   await ui.locator('.switch').click();

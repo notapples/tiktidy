@@ -123,7 +123,7 @@ function dmView(s) {
       !here ? linkOut(ORIGIN+'/messages','Open TikTok Messages') :
       !s.account ? div('stack','Sign in and make sure your Profile link is visible.',btn('detect','Check account','repeat','outline')) :
       div('stack dmStart',checking,mini('Optional visits to linked profiles can appear in profile view history.'),
-        btn('scan',s.scanned?'Scan again':'Scan loaded chats','scan','primary big'))),
+        btn('scan',s.scanned?'Scan again':'Scan inbox','scan','primary big'))),
     div('footnote',icon('shield',19),div('','Scan only with permission. TikTidy does not open conversations or save chat data. ',helpLink()))];
   const n=s.plan.length;
   const pending=s.checkedProfiles!==s.checkProfiles;

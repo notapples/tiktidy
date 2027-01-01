@@ -131,8 +131,8 @@ class Site {
     this.muteObserver.observe(doc.body,{subtree:true,childList:true});
   }
 
-  async scan(section, signal, onItems, checkProfiles=false) {
-    if (section==='dms') return scanDMs({doc:document, account:this.account, signal,onItems,
+  async scan(section, signal, onItems, checkProfiles=false,onProgress) {
+    if (section==='dms') return scanDMs({doc:document, account:this.account, signal,onItems,onProgress,
       inspect:checkProfiles ? (handle,sig)=>dmInspect(this,handle,sig) : null});
     const profile = ORIGIN+'/@'+this.account;
     const local = !this.popup && scanProfileName(document.location)===this.account;

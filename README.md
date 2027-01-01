@@ -8,7 +8,7 @@ Review TikTok reposts, published videos, likes, favorites and DM chats in one de
 
 **[Install TikTidy for Tampermonkey/Violentmonkey](https://raw.githubusercontent.com/notapples/tiktidy/main/TikTidy.user.js)** · [Safety and privacy](SECURITY.md) · [Troubleshooting](docs/troubleshooting.md) · [Test results](docs/testing.md)
 
-**0.3.1 · Experimental preview.** See [DM cleanup](#clean-up-dms) for the inbox filters. The save and removal flows have been tested on simulated pages. Live inspection was read-only. Real account changes and compatibility with every TikTok layout remain unverified.
+**0.3.2 · Experimental preview.** See [DM cleanup](#clean-up-dms) for automatic scrolling. The save and removal flows have been tested on simulated pages. Live inspection was read-only. Real account changes and compatibility with every TikTok layout remain unverified.
 
 > **Before scanning**
 >
@@ -28,7 +28,7 @@ No subscription, setup server, API keys, build tools or additional accounts are 
 
 ## Clean up DMs
 
-1. Open [TikTok Messages](https://www.tiktok.com/messages) in English, open TikTidy and choose **DMs → Scan loaded chats**. TikTidy skips rows without a readable name or a unique identity. Scroll in Messages, wait for names to appear and rescan to check the rows currently loaded. Each scan replaces the last results. TikTidy does not open conversations.
+1. Open [TikTok Messages](https://www.tiktok.com/messages) in English and choose **DMs → Scan inbox**. TikTidy scrolls supported inboxes from the top and remembers matches in this tab as rows disappear. Stop to keep partial results. A scan ends after several seconds without new chats at the bottom or 600 steps. Slow loading can leave gaps. Other layouts scan loaded chats only. Rescanning replaces results. Closing the panel clears them.
 2. Optionally enable **Check linked profiles on scan** before scanning. This visits each identifiable linked profile, including chats with ordinary names. Those visits may be visible to others. A profile with follower counts or other signs of activity is skipped. Profiles that fail to load cannot establish that an account is gone.
 3. Combine any of the three filters below. Select individual chats or use **Select filtered**. Turning a filter off deselects those chats. The scan icon next to a match highlights its original row in the inbox.
 4. Review the matches and run a **Dry run** first. To remove chats from your inbox, turn off **Dry run**, review again, type **DELETE** and confirm. TikTidy cannot restore a deleted chat. Check any uncertain result in Messages before acting again.

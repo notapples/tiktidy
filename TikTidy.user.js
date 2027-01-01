@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TikTidy
 // @namespace    https://github.com/notapples/tiktidy
-// @version      0.3.1
+// @version      0.3.2
 // @description  Review and manage TikTok reposts, posts, likes, favorites and DM chats locally, with dry runs and verified batch actions.
 // @author       notapples
 // @license      MIT
@@ -22,7 +22,7 @@
 (() => {
 'use strict';
 if (window.top !== window.self) return;
-const VERSION = "0.3.1";
+const VERSION = "0.3.2";
 const STYLES = ":host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147483646!important;pointer-events:none!important;display:block!important}\n*{box-sizing:border-box}\n.shell{\n  --bg:#17181b;--field:#202125;--lift:#2a2b30;--hover:#25262a;--fg:#f6f6f7;--sub:#aeafb8;\n  --line:#303136;--accent:#ff4167;--primary:#db1745;--active:#ff5b7c;--good:#56dacf;\n  --tint:#331f29;--alert:#ffcc8a;--note:#30291f;--ring:#60d9dc;\n  color-scheme:dark;color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif;\n  text-align:left;direction:ltr;letter-spacing:normal;-webkit-font-smoothing:antialiased;\n}\n.shell[data-theme=light]{\n  --bg:#fff;--field:#f6f6f8;--lift:#e8e9ed;--hover:#f4f4f6;--fg:#18191e;--sub:#61626e;\n  --line:#e5e6ea;--active:#ca103e;--good:#00756a;--tint:#fff0f3;--alert:#854608;--note:#fff5e7;--ring:#02787b;color-scheme:light\n}\n.dock,.panel{pointer-events:auto;position:fixed;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 32px #0003,0 24px 80px #0003}\n.panel{width:min(784px,calc(100vw - 28px));height:min(686px,calc(100dvh - 32px));max-height:calc(100vh - 16px);display:flex;flex-direction:column;overflow:hidden;border-radius:18px;isolation:isolate;container-type:inline-size}\n.panel:focus{outline:none}\n.dock{bottom:28px;right:24px;display:flex;align-items:center;gap:3px;border-radius:30px;padding:3px}\n.dock .launch{height:40px;min-width:40px;padding:7px;border-radius:24px}\n.miniCount{font-size:12px;padding-right:5px}\n.dock .tool{color:var(--active)}\nbutton,input,select,a{font:inherit;color:inherit;letter-spacing:inherit;outline-offset:2px}\nbutton,a,select,input[type=checkbox],.switch{cursor:pointer}\nbutton:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.list:focus-visible{outline:2px solid var(--ring)}\nbutton,a,.inline,.heading,.bar,.bottom,.pair,.bulk,.searchline,.bounds,.row,.progressHead,.notice,.footnote,.views,.search,.switch{display:flex;align-items:center;gap:9px;min-width:0}\nbutton,a{background:none;border:0;text-decoration:none;font-size:13px;font-weight:600;justify-content:center;gap:7px;white-space:nowrap;padding:0 12px;min-height:34px;border-radius:9px;transition:color .14s,background .14s}\nbutton:hover,a.tool:hover{background:var(--lift);color:var(--fg)}\nbutton:disabled{opacity:.45;pointer-events:none}\nbutton:active:not(:disabled){transform:translateY(1px)}\na:not(.tool){display:inline-flex;color:var(--good);font-weight:500;gap:4px;padding:0;min-height:0;font-size:inherit}\na:not(.tool):hover{text-decoration:underline}\n.tool{width:32px;min-height:32px;padding:0;color:var(--sub);flex:none}\nsvg{flex:none;display:block}\ninput,select{background:var(--field);border:1px solid var(--line);min-height:36px;font-weight:400;font-size:13px;padding:6px 10px;border-radius:9px;min-width:0}\ninput::placeholder{color:var(--sub);opacity:.9}\nselect{font-weight:500;max-width:100%;padding-right:8px}\ninput[type=checkbox]{width:16px;height:16px;min-height:0;accent-color:var(--primary);margin:0;flex:none}\ninput[type=checkbox]:disabled{cursor:default}\ninput[name=confirm]{width:108px;font-weight:600;letter-spacing:.08em}\ninput:disabled,select:disabled{opacity:.5}\n.primary,.danger{background:var(--primary);color:white;min-height:37px;padding:0 17px}\n.primary:hover,.danger:hover{background:#c4103a;color:white}\n.big{min-height:42px;padding:0 20px;font-size:14px}\n.outline{border:1px solid var(--line);background:var(--field)}\n.tinted,.tinted:hover{color:var(--active);background:var(--tint)}\n.quiet,.text,.muted,.views{color:var(--sub)}\n.text{font-size:12px;min-height:28px;padding:0 8px}\n.small{font-size:12px}\nh2,h3,strong,p{margin:0;line-height:1.4}\nh2{font-size:20px;letter-spacing:-.45px;font-weight:700}\nh3{font-size:16px;letter-spacing:-.2px;font-weight:650}\nstrong{font-weight:600}\np{overflow-wrap:anywhere}\n.spacer{flex:1 1 auto}\n.grow{flex:1 1 0;min-height:0}\n.stack{display:flex;flex-direction:column;gap:5px}\n.bar{padding:11px 16px 10px 22px;gap:5px;cursor:move;touch-action:none;user-select:none}\n.brand{font-size:18px;letter-spacing:-.65px;font-weight:750;margin-right:8px}\n.identity{font-size:12px;line-height:1.4;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:1px solid var(--line);padding-left:13px}\nnav{display:flex;gap:22px;padding:0 24px;border-bottom:1px solid var(--line);overflow:auto;scrollbar-width:none;flex:none}\n.tab{color:var(--sub);position:relative;border-radius:0;height:43px;padding:0 2px;min-width:max-content;font-weight:550;outline-offset:-3px}\n.tab:hover,.active{background:none;color:var(--fg)}\n.tab.active::after{content:\"\";position:absolute;inset:auto 0 0;height:2px;background:var(--accent);border-radius:3px}\n.tab.active svg{color:var(--active)}\n.heading{padding:18px 24px 14px;gap:8px;flex:none}\n.count,.badge{background:var(--lift);border-radius:7px;color:var(--sub);font-size:12px;font-weight:600;padding:3px 7px;font-variant-numeric:tabular-nums}\n.notice,.footnote{padding:10px 13px;font-size:12.5px;line-height:1.5;border-radius:10px;color:var(--sub);background:var(--field);margin:0 24px 14px;overflow-wrap:anywhere}\n.notice svg,.footnote svg{flex-shrink:0}\n.notice.error{background:var(--note);color:var(--alert);margin-top:10px}\n.footnote{padding:13px 16px;margin-bottom:20px;gap:12px}\n.footnote>svg{color:var(--good)}\n.footnote strong{color:var(--fg)}\n.center{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:13px;overflow:auto;padding:24px}\n.center p{max-width:340px;margin-bottom:7px;line-height:1.55}\n.center>.muted{max-width:450px}\n.emptyMark{width:66px;height:66px;display:grid;place-items:center;background:var(--field);border:1px solid var(--line);border-radius:20px;color:var(--active);margin-bottom:3px}\n.searchline{padding:0 24px;gap:10px}\n.searchline button,.searchline select{height:37px}\n.search{gap:9px;padding:0 12px;color:var(--sub);background:var(--field);border:1px solid var(--line);border-radius:9px;flex:1}\n.search:focus-within{border-color:var(--ring)}\n.search input{padding:0;color:var(--fg);background:none;border:0;flex:1;min-height:35px;outline:none}\n.bulk{padding:9px 24px 8px 16px;gap:3px}\n.list,.scroller{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--lift) transparent}\n.list{border-top:1px solid var(--line);outline-offset:-3px;overflow-anchor:none}\n.canvas{position:relative}\n.slot{position:absolute;width:100%}\n.row{padding:8px 18px 8px 24px;height:70px;gap:13px;position:relative;isolation:isolate}\n.row:after{content:\"\";position:absolute;inset:auto 24px 0;height:1px;background:var(--line);z-index:-1}\n.row:last-child:after{display:none}\n.row:hover{background:var(--hover)}\n.chosen,.chosen:hover{background:var(--tint)}\n.locked .copy,.locked .cover{opacity:.52}\n.cover{width:41px;height:52px;border-radius:7px;background:var(--lift);flex:none;padding:0;position:relative;overflow:hidden;color:white}\n.cover img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}\n.cover svg{position:relative;fill:white;stroke:white;filter:drop-shadow(0 1px 3px #0009)}\n.cover:hover svg{scale:1.15}\n.copy{flex:1;min-width:0;display:grid;gap:4px}\n.copy strong,.copy span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}\n.copy strong{font-size:14px;unicode-bidi:plaintext}\n.copy span,.views{font-size:12px;color:var(--sub)}\n.views{font-variant-numeric:tabular-nums;gap:6px}\n.row .tool+.tool{margin-left:-11px}\n.row [aria-pressed=true]{color:var(--good)}\n.bottom{gap:14px;padding:15px 24px;border-top:1px solid var(--line);flex:none;background:var(--bg)}\n.selection{gap:1px;font-variant-numeric:tabular-nums}\n.switch{position:relative;white-space:nowrap;font-weight:500;font-size:13px}\n.switch input{opacity:0;position:absolute}\n.track{display:block;width:32px;height:19px;padding:3px;background:#72747d;border-radius:20px;transition:background .16s}\n.track:before{content:\"\";display:block;width:13px;height:13px;background:white;box-shadow:0 1px 2px #0003;border-radius:50%;transition:transform .16s}\n.switch input:checked+.track{background:#008a83}\n.switch input:checked+.track:before{transform:translateX(13px)}\n.switch input:focus-visible+.track{outline:2px solid var(--ring);outline-offset:2px}\n.actionLabel{font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid var(--line)}\n.settings,.form{padding:4px 24px 24px;display:flex;flex-direction:column;gap:15px}\n.settings h3,.form h3{font-size:14px;margin-top:7px}\n.settings .muted,.form .stack,.form .inline{font-size:13px}\n.pair{justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}\n.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}\n.bounds{display:grid;grid-template-columns:1.1fr 1fr 1fr;font-size:13px}\n.review{display:flex;flex-direction:column;gap:7px;padding:0 24px 15px}\n.review .notice{margin:4px 0 0}\n.preview{display:grid;grid-template-columns: minmax(200px,45%) 1fr;gap:24px;padding:4px 24px 24px}\n.preview iframe{width:100%;height:100%;min-height:360px;max-height:570px;border:none;background:black;border-radius:12px}\n.preview .notice{margin:10px 0}\n.preview .pair{overflow-wrap:anywhere}\n.history{width:calc(100% - 32px);padding:15px 8px;margin:0 16px;text-align:left;border-bottom:1px solid var(--line);border-radius:5px;font-weight:400}\n.badge.success,.badge.simulated{color:var(--good)}\n.badge.failed,.badge.uncertain{color:var(--active)}\n.progress{padding:32px clamp(20px,8%,80px);gap:22px;font-variant-numeric:tabular-nums}\n.progressHead{width:100%;font-size:18px}\nprogress{width:100%;height:8px;accent-color:var(--accent);border:0;border-radius:8px;background:var(--field);overflow:hidden}\nprogress::-webkit-progress-bar{background:var(--field)}\nprogress::-webkit-progress-value{background:var(--accent)}\n.metrics{display:grid;grid-template-columns:repeat(4,1fr);width:100%;padding:13px 0}\n.metrics strong{font-size:23px}\n.spinner{width:32px;height:32px;border:3px solid var(--lift);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}\n@keyframes spin{to{transform:rotate(360deg)}}\n@container (max-width:620px){\n  nav{gap:18px;padding:0 14px}\n  .heading,.searchline,.row,.bottom,.bar,.form,.settings{padding-left:14px;padding-right:14px}\n  .bulk{padding-left:6px;padding-right:12px;overflow-x:auto;scrollbar-width:thin}\n  .bulk>*{flex-shrink:0}\n  .bulk .small,.row .views,.tab svg,.actionLabel{display:none}\n  .notice,.footnote{margin-left:14px;margin-right:14px}\n  .row{gap:8px}\n  .bottom{flex-wrap:wrap;gap:8px}\n  .bottom .spacer{min-width:0}\n  .bottom .primary{margin-left:auto}\n  .bottom:has(select[name=action]) .selection{flex-basis:100%;flex-direction:row;align-items:center;gap:10px}\n  .searchline{flex-wrap:wrap;gap:7px}\n  .searchline .search{flex-basis:100%}\n  .searchline select{flex:1}\n  .preview{display:flex;flex-direction:column}\n  .heading{flex-wrap:wrap}\n  .heading button{padding:0 8px}\n  .fields{grid-template-columns:1fr}\n  .history{flex-wrap:wrap;white-space:normal}\n  .switch{white-space:normal}\n}\n@media(max-height:500px){\n  .panel{overflow:auto}\n  .grow{min-height:180px}\n  .bar,.bottom{padding-top:6px;padding-bottom:6px}\n}\n@media(prefers-reduced-motion:reduce){*,:before{animation:none!important;transition:none!important}}\n.saveRow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:8px 24px;border-top:1px solid var(--line);font-size:13px}\n.saveRow label{flex:1 1 345px;white-space:nowrap}\n.saveRow select{flex-shrink:1}\n@container (max-width:520px){\n  .saveRow{padding:6px 14px}\n  .saveRow label{justify-content:space-between}\n  .saveRow button{margin-left:auto}\n}\n\n.dmStart{align-items:center;gap:10px}\n.dmStart button{margin-top:8px}\n.dmTypes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 24px}\n.dmType{cursor:pointer;display:flex;align-items:center;gap:10px;border:1px solid var(--line);padding:12px;border-radius:11px}\n.dmType:has(:checked){background:var(--field)}\n.dmType:hover{border-color:var(--sub)}\n.dmType .stack{gap:2px}\n.dmInfo{display:grid;gap:3px;padding:12px 24px 0}\n@container (max-width:620px){\n  .dmTypes,.dmInfo{padding-left:14px;padding-right:14px}\n  .dmTypes{gap:5px}\n  .dmType{flex-wrap:wrap;gap:5px;padding:8px;font-size:12px}\n  .dmType .stack{width:100%;order:1}\n  .heading:has([name=checkProfiles]) .switch{order:1;width:100%}\n}";
 
 // src/base.js
@@ -1169,9 +1169,69 @@ function dmCurrent(doc,item) {
   return row;
 }
 
-async function scanDMs({doc,account,signal,onItems,inspect}) {
+function dmScroller(inbox) {
+  const list=dmOnly(dmVisible(inbox,DM_LIST));
+  if (!list) return null;
+  for (let node=list.querySelector(DM_CONVERSATION)?.parentElement;node && list.contains(node);node=node.parentElement) {
+    if (node.clientHeight && node.scrollHeight>node.clientHeight &&
+        /^(auto|scroll|overlay)$/.test(inbox.defaultView.getComputedStyle(node).overflowY)) return node;
+  }
+  return null;
+}
+
+async function dmRestore(doc,item,signal) {
+  const inbox=dmInbox(doc,item.account);
+  if (inbox!==item.row.ownerDocument) dmFail('Inbox changed. Rescan Messages.');
+  const hasRow=()=>dmVisible(inbox,DM_ROW).some(row=>dmIdentity(row)===item.id);
+  if (item.scroller && !hasRow()) {
+    if (dmScroller(inbox)!==item.scroller) dmFail('Inbox changed. Rescan Messages.');
+    item.scroller.scrollTop=item.offset;
+    for (let i=0;i<12 && !hasRow();i++) {
+      await delay(150,signal);
+      if (dmInbox(doc,item.account)!==inbox) dmFail('Inbox changed. Rescan Messages.');
+    }
+  }
+  return dmCurrent(inbox,item);
+}
+
+async function scanDMs(options) {
+  const {doc,account,signal,onProgress}=options;
   checkPage(doc,account);
   const inbox=dmInbox(doc,account);
+  const scroller=dmScroller(inbox);
+  const seen=new Set(), skipped=new Set();
+  const initial=scroller?.scrollTop;
+  let idle=0,limit=true,unknown=0;
+  try {
+    if (initial) {scroller.scrollTop=0;await delay(500,signal);}
+    for (let step=0;step<600;step++) {
+      signal.throwIfAborted();
+      if (dmInbox(doc,account)!==inbox || (scroller && !scroller.isConnected))
+        dmFail('Inbox changed. Rescan Messages.');
+      const before=seen.size;
+      const stats=await dmWindow(options,inbox,scroller,seen,skipped);
+      if (!scroller) return stats;
+      unknown+=stats.unknownProfiles;
+      onProgress?.(seen.size);
+      const pos=scroller.scrollTop;
+      const end=pos+scroller.clientHeight>=scroller.scrollHeight-1;
+      idle=end && before===seen.size ? idle+1 : 0;
+      if (idle>=6) {limit=false;break;}
+      if (!end) scroller.scrollTop=pos+Math.ceil(scroller.clientHeight*0.75);
+      await delay(end?750:450,signal);
+    }
+    if (!seen.size) dmFail('No readable chats found. Wait for names to appear and try again.');
+    return {complete:false,reason:'Checked '+countText(seen.size)+' unique chats. '+
+      (skipped.size?countText(skipped.size)+' unresolved IDs. ':'')+
+      (unknown?countText(unknown)+' inconclusive profile checks. ':'')+
+      (limit?'Scroll limit reached.':'No more chats loaded.')};
+  } finally {
+    if (scroller?.isConnected && doc.location.pathname.startsWith('/messages')) scroller.scrollTop=initial;
+  }
+}
+
+async function dmWindow({doc,account,signal,onItems,inspect},inbox,scroller,seen,skipped) {
+  const offset=scroller?.scrollTop;
   const rows=dmVisible(inbox,DM_ROW);
   const counts=new Map();
   for (const row of rows) {
@@ -1186,8 +1246,15 @@ async function scanDMs({doc,account,signal,onItems,inspect}) {
     }
     signal.throwIfAborted();
     if (!row.isConnected || !scanVisible(row)) {unsupported++;continue;}
+    const key=dmIdentity(row);
+    if (scroller && seen.has(key)) continue;
     const info=dmRead(row,account);
-    if (!info || counts.get(info.id)!==1) {unsupported++;continue;}
+    if (!info || counts.get(info.id)!==1) {
+      if (key) skipped.add(key);
+      unsupported++;continue;
+    }
+    skipped.delete(key);
+    seen.add(key);
     let profile='';
     if (inspect && info.handle) {
       profile=await inspect(info.handle,signal);
@@ -1197,11 +1264,12 @@ async function scanDMs({doc,account,signal,onItems,inspect}) {
     }
     const match=dmMatch(info,profile);
     if (!match) continue;
-    const item={...info,...match,row,profile};
+    const item={...info,...match,row,profile,scroller,offset};
     if (inspect && dmCurrent(inbox,item)!==row) dmFail('The chat list changed. Scan again.');
     onItems([item]);
   }
   const checked=rows.length-unsupported;
+  if (scroller) return {unknownProfiles};
   if (!checked && rows.some(row=>row.matches(DM_CONVERSATION)))
     dmFail('No readable, uniquely identified chats. Scroll until names appear and scan again.');
   return {complete:false,reason:'Checked '+countText(checked)+' of '+countText(rows.length)+' loaded chats. '+
@@ -1273,6 +1341,7 @@ async function deleteDM({doc,item,account,signal,commit,inspect}) {
     }
     dmFail(reason);
   };
+  await dmRestore(doc,item,signal);
   current();
   if (item.profile && await inspect(item.handle,signal)!==item.profile)
     return {status:'skipped',reason:'Profile changed or unavailable. Rescan to review it.'};
@@ -1601,8 +1670,8 @@ class Site {
     this.muteObserver.observe(doc.body,{subtree:true,childList:true});
   }
 
-  async scan(section, signal, onItems, checkProfiles=false) {
-    if (section==='dms') return scanDMs({doc:document, account:this.account, signal,onItems,
+  async scan(section, signal, onItems, checkProfiles=false,onProgress) {
+    if (section==='dms') return scanDMs({doc:document, account:this.account, signal,onItems,onProgress,
       inspect:checkProfiles ? (handle,sig)=>dmInspect(this,handle,sig) : null});
     const profile = ORIGIN+'/@'+this.account;
     const local = !this.popup && scanProfileName(document.location)===this.account;
@@ -2163,7 +2232,7 @@ function dmView(s) {
       !here ? linkOut(ORIGIN+'/messages','Open TikTok Messages') :
       !s.account ? div('stack','Sign in and make sure your Profile link is visible.',btn('detect','Check account','repeat','outline')) :
       div('stack dmStart',checking,mini('Optional visits to linked profiles can appear in profile view history.'),
-        btn('scan',s.scanned?'Scan again':'Scan loaded chats','scan','primary big'))),
+        btn('scan',s.scanned?'Scan again':'Scan inbox','scan','primary big'))),
     div('footnote',icon('shield',19),div('','Scan only with permission. TikTidy does not open conversations or save chat data. ',helpLink()))];
   const n=s.plan.length;
   const pending=s.checkedProfiles!==s.checkProfiles;
@@ -2405,7 +2474,7 @@ function mount() {
   }
   function screen() {
     if (s.scanning) return [div('center grow',div('spinner'),h('h2','','Scanning '+SECTIONS[s.section][0]),
-      txt(countText(s.found)+' discovered','muted'),mini('Keep TikTok open. Stopping keeps the current results.'),
+      txt((s.tab==='dms'?countText(s.checkedDMs)+' checked · ':'')+countText(s.found)+' discovered','muted'),mini('Keep TikTok open. Stopping keeps the current results.'),
       btn('stop','Stop scan','stop','outline'))];
     switch (s.screen) {
       case 'saved': return [subheading('Reposts',exportsFor('saved')),
@@ -2517,7 +2586,7 @@ function mount() {
     const site=new Site(s.account,s.prefs.companion && (s.tab!=='dms'||checkProfiles));
     const ctrl=new AbortController();
     const map=new Map();
-    s.busy=true;s.found=0;s.scanning=ctrl;
+    s.busy=true;s.found=0;s.checkedDMs=0;s.scanning=ctrl;
     render();
     try {
       const result=await withLease(()=>site.scan(s.tab,ctrl.signal,items=>{
@@ -2525,7 +2594,7 @@ function mount() {
         mergeItems(map,items,s.tab,s.account);
         s.found=map.size;
         render();
-      },checkProfiles));
+      },checkProfiles,n=>{if (n!==s.checkedDMs) {s.checkedDMs=n;render();}}));
       reset(s.tab);
       s.coverage=result.complete && map.size?'':result.reason;
       s.scanned=true;
@@ -2664,7 +2733,7 @@ function mount() {
     else if (act==='locate') {
       ensureAccount();
       const item=s.listRows.find(x=>x.id===id);
-      const row=dmCurrent(dmInbox(document,s.account),item);
+      const row=await dmRestore(document,item,new AbortController().signal);
       row.scrollIntoView({block:'center'});
       row.animate([{outline:'3px solid #ff4167'},{outline:'3px solid transparent'}],3000);
       s.open=false;accountWatch();

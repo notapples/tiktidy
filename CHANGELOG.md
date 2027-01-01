@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Scroll through the desktop inbox, keep unique matches in memory and return to the original scroll position. Locate saved matches by restoring the list position and checking the conversation identity again.
+
 ## 0.3.1 — 2027-01-01
 
 - Fixed the “No single chat list found” warning on TikTok’s newer desktop Messages layout. The scanner reads the nickname and verifies the conversation ID against its wrapper.

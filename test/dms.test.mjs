@@ -71,6 +71,31 @@ test('new inbox reads nicknames only and skips blank, conflicting, duplicate and
   await assert.rejects(run(doc,items[0],{commit:()=>assert.fail()}),/unavailable or changed/);
 });
 
+test('scrolling inbox keeps unique matches, retries blank names and restores offscreen rows',async t=>{
+  const doc=page(t,inbox(''));
+  const list=doc.querySelector('[data-e2e="dm-new-conversation-list"]');
+  list.style.overflowY='auto';
+  let pos=0;
+  Object.defineProperties(list,{
+    clientHeight:{value:100},scrollHeight:{value:250},
+    scrollTop:{get:()=>pos,set:v=>{
+      pos=Math.min(v,150);
+      const i=pos/75;
+      list.innerHTML=conversation('0:1:1:'+(2+i),'User')+conversation('0:1:1:'+(3+i),i?'User':'');
+    }}
+  });
+  list.scrollTop=75;
+  const items=await scan(doc);
+  assert.deepEqual(items.map(x=>x.id),['id:0:1:1:2','id:0:1:1:3','id:0:1:1:4','id:0:1:1:5']);
+  assert.equal(pos,75);
+  await assert.rejects(run(doc,items[3],{commit:()=>assert.fail()}),/No supported chat menu/);
+  assert.equal(pos,150);
+  const ctrl=new AbortController(),found=[];
+  await assert.rejects(scanDMs({doc,account,signal:ctrl.signal,onItems:x=>found.push(...x),onProgress:()=>ctrl.abort()}),{name:'AbortError'});
+  assert.equal(found.length,1);
+  assert.equal(pos,150);
+});
+
 test('new inbox distinguishes an unreadable list, multiple lists and a successful zero-match scan',async t=>{
   const html=inbox(conversation('0:1:1:2','Taylor'));
   await assert.rejects(scan(page(t,inbox(''))),/Messages is open/);
