@@ -339,6 +339,27 @@ try {
   assert.ok(await page.evaluate(()=>!Object.keys(localStorage).some(x=>x.startsWith('ts:'))));
   console.log('Verified paused reload, explicit recovery, export and clearing local data.');
   await page.goto('https://www.tiktok.com/messages');
+  await page.evaluate(()=>{
+    const list=document.querySelector('[data-e2e="chat-list"]');
+    list.dataset.e2e='dm-new-conversation-list';
+    list.innerHTML=Array.from({length:30},(_,i)=>{
+      const id='0:1:100:'+String(200+i);
+      const name=i>=20?'':i===1?'User':'River';
+      return '<div data-index="'+i+'" data-conversation-id="'+id+'">'+
+        '<div id="more-action-icon-'+id+'" data-e2e="dm-new-conversation-item" data-conv-id="'+id+'">'+
+        '<div><div data-e2e="dm-new-conversation-avatar"></div><div>'+
+        '<p data-e2e="dm-new-conversation-nickname"><span>'+name+'</span></p>'+
+        '<p>Account not found</p></div></div><div><div role="button" tabindex="-1"></div></div></div></div>';
+    }).join('');
+    list.onclick=()=>{throw Error('Scan opened a conversation');};
+  });
+  await open();await nextScan();
+  assert.equal(await field('pick').count(),1);
+  assert.equal(await field('pick').getAttribute('data-id'),'id:0:1:100:201');
+  assert.match(await ui.locator('.panel').innerText(),/Checked 20 of 30 loaded chats\. 10 skipped/);
+  await fit();
+  console.log('Verified new DM inbox, unreadable placeholders and preview isolation.');
+  await page.goto('https://www.tiktok.com/messages');
   await open();
   await ui.locator('.switch').click();
   await nextScan();

@@ -45,6 +45,40 @@ test('DM scan ignores message previews, groups, hidden rows, duplicate IDs and u
   assert.deepEqual(items.map(x=>[x.id,x.kind]),[['id:6','blocked']]);
 });
 
+const inbox=content=>'<div data-e2e="dm-new-conversation-list">'+content+'</div>';
+function conversation(id,name,preview='',outer=id) {
+  return '<div data-index="0" data-conversation-id="'+outer+'">'+
+    '<div id="more-action-icon-'+id+'" data-conv-id="'+id+'" data-e2e="dm-new-conversation-item">'+
+    '<div><div data-e2e="dm-new-conversation-avatar"></div><div>'+
+    '<p data-e2e="dm-new-conversation-nickname"><span>'+name+'</span></p><p>'+preview+'</p>'+
+    '</div></div><div><div role="button" tabindex="-1"></div></div></div></div>';
+}
+
+test('new inbox reads nicknames only and skips blank, conflicting, duplicate and group rows',async t=>{
+  const preview='<a href="/@elsewhere">User</a><span data-e2e="account-status">Account not found</span>';
+  const doc=page(t,conversation('0:1:1:99','User')+inbox(
+    conversation('0:1:1:2','User',preview)+conversation('0:1:1:3','Taylor',preview)+
+    conversation('0:1:1:4','Account not found')+conversation('0:1:1:5','@user123456')+
+    conversation('0:1:1:6','',preview)+conversation('0:1:1:7','User','','0:1:1:8')+
+    conversation('0:1:1:9','User').repeat(2)+conversation('0:2:1:10','User')+
+    conversation('0:1:1:11','User').replace('data-conv-id','data-is-group="true" data-conv-id')));
+  const items=[];
+  const result=await scanDMs({doc,account,signal:new AbortController().signal,
+    inspect:()=>assert.fail('followed a preview link'),onItems:rows=>items.push(...rows)});
+  assert.match(result.reason,/Checked 4 of 10 loaded chats\. 6 skipped/);
+  assert.deepEqual(items.map(x=>[x.id,x.kind]),[['id:0:1:1:2','deleted'],['id:0:1:1:4','blocked'],['id:0:1:1:5','banned']]);
+  items[0].row.parentElement.dataset.conversationId='0:1:1:12';
+  await assert.rejects(run(doc,items[0],{commit:()=>assert.fail()}),/unavailable or changed/);
+});
+
+test('new inbox distinguishes an unreadable list, multiple lists and a successful zero-match scan',async t=>{
+  const html=inbox(conversation('0:1:1:2','Taylor'));
+  await assert.rejects(scan(page(t,inbox(''))),/Messages is open/);
+  await assert.rejects(scan(page(t,inbox(conversation('0:1:1:2','')))),/No readable/);
+  await assert.rejects(scan(page(t,html+html)),/Multiple chat lists/);
+  assert.deepEqual(await scan(page(t,html)),[]);
+});
+
 test('DM filters combine as a union and frozen plans never include hidden selections',async t=>{
   const items=await scan(page(t,row('1')+row('2')+row('3','@user123456')+row('4','Account not found')));
   const selected=new Set(items.map(x=>x.id));

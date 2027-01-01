@@ -1,3 +1,9 @@
+# Verification record for 0.3.1
+
+The build comparison, syntax check, 102 automated tests and isolated Brave suite passed. The new fixture has 30 conversation rows, 20 readable names and a single matching nickname. The packaged script reported 20 checked, skipped 10 blank placeholders and ignored matching text in previews.
+
+Read-only inspection confirmed the list, row, nickname and paired conversation ID attributes in desktop Messages. The updated script was tested on synthetic data only. Live removal controls remain unverified.
+
 # Verification record for 0.3.0
 
 The build comparison and syntax check passed on Node 24.15.0. All 100 automated tests passed, including 14 DM tests. The packaged userscript passed the isolated Brave suite on Chromium 159.0.8154.113 at desktop and compact widths.

@@ -1,7 +1,10 @@
 // Inbox data stays in memory. Never derive a target from a display name, list
 // position, last message, or a member of a group chat.
 const DM_KINDS = {deleted:'Deleted', blocked:'Blocked', banned:'Banned'};
-const DM_ROW = '[data-e2e="chat-list-item"],[data-e2e="conversation-item"],[data-e2e="chat-item-container"][data-chat-id],[role="listitem"][data-conversation-id]';
+const DM_LIST = '[data-e2e="dm-new-conversation-list"]';
+const DM_CONVERSATION = '[data-e2e="dm-new-conversation-item"]';
+const DM_NICK = '[data-e2e="dm-new-conversation-nickname"]';
+const DM_ROW = DM_LIST+' '+DM_CONVERSATION+',[data-e2e="chat-list-item"],[data-e2e="conversation-item"],[data-e2e="chat-item-container"][data-chat-id],[role="listitem"][data-conversation-id]';
 const DM_NAME = '[data-e2e="chat-list-item-name"],[data-e2e="chat-list-item-nickname"],[data-e2e="conversation-title"],[data-e2e="chat-name"],[data-e2e="conversation-name"],[data-e2e="chat-nickname"],[data-e2e="user-name"],[class*="PName"],[class*="SpanNickName"]';
 const dmVisible = (root,selector)=>[...root.querySelectorAll(selector)].filter(scanVisible);
 const DM_IGNORE='[data-e2e*="preview"],[data-e2e*="last-message"],[data-e2e="chat-item"],[data-e2e="message-content"],[data-e2e="chat-list-item-message"],[class*="LastMessage"]';
@@ -34,6 +37,14 @@ function dmMatch({name,handle,accountStatus},profile='') {
 }
 
 function dmIdentity(row) {
+  if (row.matches(DM_CONVERSATION)) {
+    // Virtualized rows can be recycled. Require the direct chat and its wrapper to agree.
+    const key=row.dataset.convId;
+    if (!/^0:1:\d{1,24}:\d{1,24}$/.test(key) ||
+        row.parentElement?.dataset.conversationId!==key ||
+        (row.id && row.id!=='more-action-icon-'+key)) return '';
+    return 'id:'+key;
+  }
   const key=row.dataset.conversationId || row.dataset.chatId || row.dataset.userId || row.dataset.conversationShortId;
   if (key) return /^[\w:.-]{1,128}$/.test(key) ? 'id:'+key : '';
   const links=dmFields(row,'a[href]');
@@ -58,6 +69,16 @@ function dmRead(row,account) {
   const type=row.dataset.conversationType || row.dataset.chatType;
   if (type && !/^(?:direct|private|single|1)$/i.test(type)) return null;
   const id=dmIdentity(row);
+  if (row.matches(DM_CONVERSATION)) {
+    // The adjacent, unmarked paragraph is the message preview. Never use its text or links.
+    const nick=dmOnly(dmFields(row,DM_NICK));
+    const name=dmText(nick);
+    if (!id || !name || name.length>100) return null;
+    const links=dmFields(row,'a[href]').filter(a=>a.closest(DM_NICK+',[data-e2e="dm-new-conversation-avatar"]'));
+    const handles=new Set(links.map(scanProfileName).filter(Boolean));
+    if (handles.size>1 || handles.has(account)) return null;
+    return {id,name,handle:[...handles][0] || '',accountStatus:'',account};
+  }
   const name=dmValue(row,DM_NAME);
   const status=dmValue(row,'[data-e2e="account-status"],[data-e2e="chat-account-status"]');
   const label=dmValue(row,'[data-e2e="chat-username"],[data-e2e="user-unique-id"]');
@@ -78,8 +99,10 @@ function dmInbox(doc,account) {
     const child=frame.contentDocument;
     if (child?.location.origin===ORIGIN && dmVisible(child,DM_ROW).length) docs.push(child);
   }
-  const inbox=dmOnly(docs.filter(d=>dmVisible(d,DM_ROW).length));
-  if (!inbox) dmFail('No single chat list found. Load your inbox in Messages and try again.');
+  const matches=docs.filter(d=>dmVisible(d,DM_ROW).length);
+  if (!matches.length) dmFail('Messages is open, but TikTidy couldn’t find any chat rows. Wait for names to appear and scan again. If chats are visible, this layout may be unsupported.');
+  const inbox=dmOnly(matches);
+  if (!inbox || dmVisible(inbox,DM_LIST).length>1) dmFail('Multiple chat lists detected. Close any extra inbox panels and scan again.');
   if (inbox!==doc) {
     checkPage(inbox,null);
     if (readAccount(inbox) && readAccount(inbox)!==account) throw new SweepError('account','The inbox account changed.');
@@ -134,7 +157,7 @@ async function scanDMs({doc,account,signal,onItems,inspect}) {
     const id=dmIdentity(row);
     counts.set(id,(counts.get(id)||0)+1);
   }
-  let unsupported=0;
+  let unsupported=0,unknownProfiles=0;
   for (const [index,row] of rows.entries()) {
     if (index && index%50===0) {
       await delay(0,signal);
@@ -149,7 +172,7 @@ async function scanDMs({doc,account,signal,onItems,inspect}) {
       profile=await inspect(info.handle,signal);
       signal.throwIfAborted();
       if (inbox!==dmInbox(doc,account)) dmFail('Inbox changed. Rescan Messages.');
-      if (profile==='unknown') unsupported++;
+      if (profile==='unknown') unknownProfiles++;
     }
     const match=dmMatch(info,profile);
     if (!match) continue;
@@ -157,7 +180,12 @@ async function scanDMs({doc,account,signal,onItems,inspect}) {
     if (inspect && dmCurrent(inbox,item)!==row) dmFail('The chat list changed. Scan again.');
     onItems([item]);
   }
-  return {complete:false,reason:countText(rows.length)+' loaded chats checked. '+(unsupported?countText(unsupported)+' unsupported or ambiguous. ':'')+'Load older chats and rescan for more.'};
+  const checked=rows.length-unsupported;
+  if (!checked && rows.some(row=>row.matches(DM_CONVERSATION)))
+    dmFail('No readable, uniquely identified chats. Scroll until names appear and scan again.');
+  return {complete:false,reason:'Checked '+countText(checked)+' of '+countText(rows.length)+' loaded chats. '+
+    (unsupported?countText(unsupported)+' skipped (missing names or unverified chats). ':'')+
+    (unknownProfiles?countText(unknownProfiles)+' inconclusive profile checks. ':'')+'Scroll in Messages and rescan for more.'};
 }
 
 // No conversation metadata, profile names or message text in GM storage.
@@ -187,7 +215,7 @@ function dmConfirm(dialog,item) {
       /unsend|everyone|both (?:sides|people)|delete (?:this |a )?message|leave group/i.test(text)) return null;
   const bound=dialog.dataset.conversationId || dialog.dataset.chatId || dialog.dataset.userId;
   if (bound && 'id:'+bound!==item.id) return null;
-  const name=dmValue(dialog,DM_NAME);
+  const name=dmValue(dialog,DM_NAME+','+DM_NICK);
   if (name===null || (name && name!==item.name)) return null;
   if (dmVisible(dialog,'a[href]').map(scanProfileName).some(handle=>handle && handle!==item.handle)) return null;
   const buttons=dmButtons(dialog);

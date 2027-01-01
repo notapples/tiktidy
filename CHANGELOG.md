@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — 2027-01-01
+
+- Fixed the “No single chat list found” warning on TikTok’s newer desktop Messages layout. The scanner reads the nickname and verifies the conversation ID against its wrapper.
+- The scan reports how many loaded rows it checked and how many it skipped. Missing rows and multiple inboxes now have separate messages.
+
 ## 0.3.0 — 2027-01-01
 
 - Added inbox cleanup for possible deleted, blocked and banned accounts, with combinable filters and optional linked profile checks.
