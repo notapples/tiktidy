@@ -131,7 +131,9 @@ class Site {
     this.muteObserver.observe(doc.body,{subtree:true,childList:true});
   }
 
-  async scan(section, signal, onItems) {
+  async scan(section, signal, onItems, checkProfiles=false) {
+    if (section==='dms') return scanDMs({doc:document, account:this.account, signal,onItems,
+      inspect:checkProfiles ? (handle,sig)=>dmInspect(this,handle,sig) : null});
     const profile = ORIGIN+'/@'+this.account;
     const local = !this.popup && scanProfileName(document.location)===this.account;
     const doc = local ? document : await this.open(profile,signal);
@@ -160,6 +162,8 @@ class Site {
   async perform({item,action,signal,commit}) {
     const account = this.account;
     assertTarget(item,action,account);
+    if (action==='deleteChat') return deleteDM({doc:document,item,account,signal,commit,
+      inspect:(handle,sig)=>dmInspect(this,handle,sig)});
     const guard = () => this.guard(signal,true);
     const detail = () => this.open(item.url, signal);
     const source = sectionOf(action)==='posts' ? null : sectionOf(action);

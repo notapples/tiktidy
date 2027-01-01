@@ -66,7 +66,8 @@ function videoRow(s,x,mode,index) {
 }
 
 // Render only the viewport plus overscan. Keyboard users can step through virtual rows.
-function videoList(s,rows,mode) {
+function itemList(s,rows,mode,dm=false) {
+  if (dm && !rows.length) return div('center grow',h('h3','','No matching chats'),mini('Try a different filter.'));
   if (!rows.length) return div('center grow',h('h3','','No matching videos'),mini('Try a different search or filter.'));
   s.listSize=rows.length;
   s.listRows=rows;
@@ -74,7 +75,7 @@ function videoList(s,rows,mode) {
   const slot=div('slot');
   const canvas=div('canvas',slot);
   canvas.style.height=(rows.length*step)+'px';
-  const list=h('div',{class:'list grow',role:'list',tabindex:0,'aria-label':labelOf(rows.length)},canvas);
+  const list=h('div',{class:'list grow',role:'list',tabindex:0,'aria-label':labelOf(rows.length,dm?'chat':'video')},canvas);
   let first=-1,last=-1;
   function paint() {
     const a=Math.max(0,Math.floor(list.scrollTop/step)-4);
@@ -82,7 +83,7 @@ function videoList(s,rows,mode) {
     if (a===first && b===last) return;
     first=a; last=b;
     slot.style.top=a*step+'px';
-    slot.replaceChildren(...rows.slice(a,b).map((x,i)=>videoRow(s,x,mode,a+i)));
+    slot.replaceChildren(...rows.slice(a,b).map((x,i)=>(dm?dmRow:videoRow)(s,x,mode,a+i)));
   }
   list.addEventListener('scroll',()=>{s.offset=list.scrollTop;paint();},{passive:true});
   list.addEventListener('keydown',e=>{
@@ -94,13 +95,55 @@ function videoList(s,rows,mode) {
     list.scrollTop=Math.max(0,next*step-2*step);
     paint();
     const dest=slot.querySelector('[data-index="'+next+'"]');
-    (dest.querySelector('input:enabled') || dest.querySelector('button')).focus();
+    (dest.querySelector('input:enabled') || dest.querySelector('button') || dest).focus();
   });
   s.after=()=>{ list.scrollTop=s.offset || 0;paint(); };
   return list;
 }
 
+function dmRow(s,x,mode,index) {
+  const choose=mode==='select';
+  const selected=choose && s.selected.has(x.id);
+  const title=x.name+(x.handle && cleanText(x.name).replace(/^@/,'')!==x.handle?' · @'+x.handle:'');
+  const ref=x.id.startsWith('id:')?'Chat '+x.id.slice(3):'@'+x.handle;
+  const detail=x.reason || x.evidence+' · '+ref;
+  return h('div',{class:'row'+(selected?' chosen':''),'data-index':index,tabindex:-1,role:'listitem','aria-posinset':index+1,'aria-setsize':s.listSize},
+    choose && field('pick','',{type:'checkbox','data-id':x.id,checked:selected,'aria-label':'Select chat '+title+' '+x.id}),
+    div('copy',h('strong',{title},title),h('span',{title:detail},detail)),
+    txt(STATUS[x.status] || DM_KINDS[x.kind],'badge '+(x.status || '')),
+    mode!=='results' && tool('locate','Show in inbox','scan',{'data-id':x.id}));
+}
+
+function dmView(s) {
+  const here=/^\/messages\/?$/.test(location.pathname);
+  const checking=switcher('checkProfiles',s.checkProfiles,'Check linked profiles on scan');
+  if (!s.items.length || !here) return [
+    div('center grow',div('emptyMark',icon('dms',34)),h('h2','',here && s.scanned?'No matching chats':'Clean up DMs'),
+      h('p','muted',here && s.scanned?s.coverage:'Find chats labeled User, Account not found or @user followed by numbers. Review each match before deleting.'),
+      !here ? linkOut(ORIGIN+'/messages','Open TikTok Messages') :
+      !s.account ? div('stack','Sign in and make sure your Profile link is visible.',btn('detect','Check account','repeat','outline')) :
+      div('stack dmStart',checking,mini('Optional visits to linked profiles can appear in profile view history.'),
+        btn('scan',s.scanned?'Scan again':'Scan loaded chats','scan','primary big'))),
+    div('footnote',icon('shield',19),div('','Scan only with permission. TikTidy does not open conversations or save chat data. ',helpLink()))];
+  const n=s.plan.length;
+  const pending=s.checkedProfiles!==s.checkProfiles;
+  const hints={deleted:'User',blocked:'Account not found',banned:'@user + 5 or more digits'};
+  return [
+    panelTitle('DM cleanup',checking,btn('scan','Rescan','repeat','outline')),
+    div('dmTypes',...Object.entries(DM_KINDS).map(([kind,label])=>
+      h('label','dmType',field('dmKind',kind,{type:'checkbox',checked:s.filters[kind]!==false}),
+        div('stack',h('strong','',label),mini(hints[kind])),spacer(),txt(countText(s.items.filter(x=>x.kind===kind).length),'count')))),
+    div('dmInfo',mini(pending?'Rescan to apply your profile check setting. Linked profile visits may be visible to others.':s.coverage),
+      mini('Possible matches only. Active accounts can use these names. Use the scan icon to locate a chat.')),
+    div('bulk',btn('all','Select filtered ('+countText(s.filtered.length)+')',null,'text'),
+      btn('none','Deselect all',null,'text'),spacer(),mini('Results stay in this tab')),
+    itemList(s,s.filtered,'select',true),
+    bottom(h('strong','',countText(n)+' selected'),spacer(),txt('Delete chats','actionLabel'),
+      switcher('dry',s.dry,'Dry run'),btn('review',['Review',icon('arrow',16)],null,'primary',{disabled:!n || pending}))];
+}
+
 function libraryView(s) {
+  if (s.tab==='dms') return dmView(s);
   if (!s.items.length) return emptyView(s);
   const n=s.plan.length, m=s.filtered.length;
   const fcount=Object.keys(s.filters).filter(k=>k!=='query' && !!s.filters[k]).length;
@@ -118,7 +161,7 @@ function libraryView(s) {
       btn('invert','Invert',null,'text'),btn('none','Deselect all',null,'text'),scoped && btn('reset','Clear filters',null,'text'),
       spacer(),s.excluded.size>0 && btn('includeAll',s.excluded.size+' excluded · Reset',null,'text'),
       !s.excluded.size && mini(countText(m)+' shown')),
-    s.filterError ? div('center grow',warning(s.filterError)) : videoList(s,s.filtered,'select'),
+    s.filterError ? div('center grow',warning(s.filterError)) : itemList(s,s.filtered,'select'),
     s.tab==='reposts' && div('saveRow',
       h('label','inline','Save before removal',optionList('saveTo',REPOST_OPTIONS,s.action)),
       btn('saved','Saved reposts','favorites','quiet')),
@@ -163,22 +206,24 @@ function filtersView(s) {
 
 function reviewView(s) {
   const {rows,action,dryRun,recovery}=s.review;
-  const deletion=action==='delete' && !dryRun;
-  const n=labelOf(rows.length,action==='delete'?'post':'video');
-  return [subheading(dryRun?'Review dry run':'Review changes',exportsFor('review')),
+  const dm=action==='deleteChat';
+  const deletion=(dm || action==='delete') && !dryRun;
+  const n=labelOf(rows.length,dm?'chat':action==='delete'?'post':'video');
+  return [subheading(dryRun?'Review dry run':'Review changes',!dm && exportsFor('review')),
     div('review',h('h3','',(deletion?'Delete '+n:ACTIONS[action]+' · '+n)+' · @'+s.account),
-      mini('About '+eta(rows.length)+' live. Exports contain metadata only, never video files.'),
+      dm ? mini('Check each chat carefully. A name or missing profile cannot prove a deletion, block or ban.') : mini('About '+eta(rows.length)+' live. Exports contain metadata only, never video files.'),
       action==='archive' && mini('Keep links in TikTidy’s private Reposts list on this browser before removal.'),
       action==='favorite' && mini('Keep local links and verify TikTok Favorites before removal. No TikTok folder is selected.'),
       action==='collect' && mini('Create a private Reposts collection on TikTok first. TikTidy keeps local links and adds Favorites. If private membership can’t be verified, the favorite may remain and the repost stays.'),
       recovery && warning('Interrupted batch. Only the remaining items are listed. Any uncertain item is excluded.'),
       warning(dryRun?'Simulation only. This lists the exact targets. No account changes or live eligibility checks.':
+        dm?'This removes the selected chats from your inbox. TikTidy cannot restore them. Results stay in this tab only.':
         deletion?'You are deleting '+n+'. Recovery may be limited or unavailable. Save any videos you want to keep first.':
         {private:'Sets the audience to Only you. People who could previously view these posts will lose access.',
          unrepost:'Removes your reposts. Original videos stay with their creators.',
          unlike:'Removes your likes from these videos.',
          unfavorite:'Removes the selected videos from Favorites, which can affect collections.'}[sectionOf(action)==='reposts'?'unrepost':action])),
-    videoList(s,rows,'review'),
+    itemList(s,rows,'review',dm),
     bottom(deletion?h('label','inline','Type DELETE',field('confirm','',{autocomplete:'off',maxlength:6,'aria-label':'Type DELETE'})):mini('Keep this tab open and active.'),
       spacer(),btn('start',dryRun?'Run simulation':deletion?'Delete '+n:'Confirm '+n,null,deletion?'danger':'primary',{disabled:deletion}))];
 }
@@ -221,7 +266,7 @@ function settingsView(s) {
     switcher('companion',p.companion,'Use a separate TikTok window'),
     mini('Try a separate window if embedded pages cannot load. Keep it open and leave its controls alone. Live actions always require review.'),
     h('h3','','Privacy'),
-    h('p','muted','Scans stay in memory. Tampermonkey stores preferences, unfinished work and the last ten batches per account. Exports never back up video files.'),
+    h('p','muted','DM results stay in this tab. Your script manager stores preferences, unfinished video work and the last ten video batches per account.'),
     div('inline',btn('clear','Clear local data',null,'outline',{disabled:!s.account}),helpLink()),
     mini('Use only where authorized. Alt + Shift + X stops work immediately.'))];
 }
@@ -231,7 +276,7 @@ function activityView(s) {
   const history=s.journal.history;
   const shown=history.filter(x=>!s.historyFilter || (s.historyFilter==='dry' ? x.dryRun : !x.dryRun && x.action===s.historyFilter));
   const pending=s.journal.active;
-  return [panelTitle('Activity',optionList('historyFilter',{'':'All batches',dry:'Dry runs',...ACTIONS},s.historyFilter,{'aria-label':'Filter activity'}),
+  return [panelTitle('Activity',optionList('historyFilter',{'':'All batches',dry:'Dry runs',...Object.fromEntries(Object.entries(ACTIONS).filter(([k])=>k!=='deleteChat'))},s.historyFilter,{'aria-label':'Filter activity'}),
     btn('saved','Saved reposts','favorites','quiet'),
     btn('clearHistory','Clear history',null,'quiet',{disabled:!history.length})),
     pending && div('notice',txt('Unfinished batch · '+ACTIONS[pending.action]),spacer(),btn('recover','Review',null,'outline'),btn('discard','Discard',null,'quiet')),
@@ -243,14 +288,15 @@ function activityView(s) {
 
 function resultView(s) {
   const {rows,head}=s.summary;
+  const dm=head.action==='deleteChat';
   const stats=progressOf(rows);
   const listed=rows.filter(x=>!s.status || x.status===s.status);
   const retry=rows.some(x=>x.retryable && x.status==='failed');
-  return [subheading(head.state==='stopped'?'Batch stopped':head.dryRun?'Dry run complete':'Batch results',exportsFor('results')),
+  return [subheading(head.state==='stopped'?'Batch stopped':head.dryRun?'Dry run complete':'Batch results',!dm && exportsFor('results')),
     div('review',h('h3','',ACTIONS[head.action]+' · '+formatTime(head.elapsed)),
       mini(stats.done+(head.dryRun?' simulated':' verified')+'   ·   '+stats.failed+' failed   ·   '+stats.skipped+' skipped   ·   '+(head.total-rows.length)+' remaining'),
-      stats.uncertain>0 && warning(stats.uncertain+' unverified. Check these videos manually. They won’t be retried.')),
-    videoList(s,listed,'results'),
+      stats.uncertain>0 && warning(stats.uncertain+' unverified. Check these items manually. They won’t be retried.')),
+    itemList(s,listed,'results',dm),
     bottom(optionList('status',{'':'All results',...STATUS},s.status,{'aria-label':'Filter results'}),spacer(),
       retry && btn('retry','Review retryable items','repeat','outline'),btn('back','Done','check','primary'))];
 }

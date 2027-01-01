@@ -38,3 +38,13 @@ These public observations informed the choice of candidate controls. They do not
 ## Verifying a layout change
 
 Run `node --test test/actions.test.mjs` after `npm ci`. These tests use local HTML fixtures, simulated clicks and simulated reloads. Add a matching positive fixture and a nearby negative case for every new control. Include a sign-out, another post and a contradictory state where relevant. Keep account data, signed URLs and real page captures out of the repository.
+
+## DM cleanup
+
+Use **DMs** on the English Messages page. TikTidy looks for loaded conversation rows in one visible list or a same-origin inbox frame. It reads dedicated name and account fields and ignores recognized preview elements. It skips recognized groups, message requests, duplicate identifiers and rows without a conversation identifier or unique profile link. The count covers loaded rows only.
+
+The optional profile check visits linked profiles sequentially and rechecks profile-based matches before deleting. An empty document, redirect or loading indicator cannot establish account status. The three labels describe possible matches, and even an exact match may belong to an active account.
+
+Before acting, TikTidy checks the account, route, chat ID, name, handle and status again. A profile-only reference also requires the original row. Only a chat-specific delete control or a delete item in the reviewed chat’s menu is eligible. A confirmation must concern chat or conversation deletion with a clear cancel option. A message deletion, an unrelated menu or a conflicting identity prevents confirmation.
+
+Verification requires the reviewed row to disappear, plus a fresh success notice or a confirmed deletion with a matching one-row reduction in the list. If a possible change cannot be verified, check Messages manually. No automatic retry or reload recovery is offered for chats.

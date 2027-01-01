@@ -8,7 +8,7 @@ const header = `// ==UserScript==
 // @name         TikTidy
 // @namespace    ${github}
 // @version      ${version}
-// @description  Review and manage TikTok reposts, posts, likes and favorites locally, with dry runs and verified batch actions.
+// @description  Review and manage TikTok reposts, posts, likes, favorites and DM chats locally, with dry runs and verified batch actions.
 // @author       notapples
 // @license      MIT
 // @match        https://www.tiktok.com/*
@@ -24,7 +24,7 @@ const header = `// ==UserScript==
 // @updateURL    ${raw}
 // @downloadURL  ${raw}
 // ==/UserScript==`;
-const files = ['base','scan','actions','model','runtime','queue','icons','view','app'];
+const files = ['base','scan','actions','dms','model','runtime','queue','icons','view','app'];
 const body = files.map(name => '// src/' + name + '.js\n' + read('src/' + name + '.js')).join('\n\n');
 const output = `${header}
 

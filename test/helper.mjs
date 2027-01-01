@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs';
-const files = ['base','scan','actions','model','runtime','queue','icons','view','app'];
-const exposed = ['SweepError','delay','readAccount','scanProfile','locateProfileVideo','performAction','assertTarget','canonical','selectRows','eligible','exportData','historyRow','mergeItems','checkPage','withLease','Journal','Batch','SECTIONS','ACTIONS','mount','Site','preferences','formatTime','planRows','recoverRows'];
+const files = ['base','scan','actions','dms','model','runtime','queue','icons','view','app'];
+const exposed = ['SweepError','delay','readAccount','scanProfile','locateProfileVideo','performAction','assertTarget','canonical','selectRows','eligible','exportData','historyRow','mergeItems','checkPage','withLease','Journal','Batch','SECTIONS','ACTIONS','mount','Site','preferences','formatTime','planRows','recoverRows','dmMatch','dmRead','dmProfile','dmInspect','scanDMs','deleteDM','dmJournal'];
 export function load(overrides = {}) {
   const body = files.map(f => new URL('../src/' + f + '.js', import.meta.url)).filter(existsSync).map(f=>readFileSync(f,'utf8')).join('\n');
   const exports = exposed.map(k => k+': typeof '+ k +' === "undefined" ? undefined : '+k).join(',');

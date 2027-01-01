@@ -4,11 +4,11 @@
 
 # TikTidy
 
-Review TikTok reposts, published videos, likes and favorites in one desktop panel. Select a batch, preview its videos, export metadata and simulate the operation before changing anything.
+Review TikTok reposts, published videos, likes, favorites and DM chats in one desktop panel. Select a batch, preview its videos, export metadata and simulate the operation before changing anything.
 
 **[Install TikTidy for Tampermonkey/Violentmonkey](https://raw.githubusercontent.com/notapples/tiktidy/main/TikTidy.user.js)** · [Safety and privacy](SECURITY.md) · [Troubleshooting](docs/troubleshooting.md) · [Test results](docs/testing.md)
 
-**0.2.0 · Experimental preview.** The save and removal flows have been tested on simulated pages. Live inspection was read-only. Real account changes and compatibility with every TikTok layout remain unverified.
+**0.3.0 · Experimental preview.** See [DM cleanup](#clean-up-dms) for the new inbox filters. The save and removal flows have been tested on simulated pages. Live inspection was read-only. Real account changes and compatibility with every TikTok layout remain unverified.
 
 > **Before scanning**
 >
@@ -26,7 +26,24 @@ Review TikTok reposts, published videos, likes and favorites in one desktop pane
 
 No subscription, setup server, API keys, build tools or additional accounts are needed. Tampermonkey manages script updates from the raw GitHub file according to your update settings.
 
-## Review a batch
+## Clean up DMs
+
+1. Open [TikTok Messages](https://www.tiktok.com/messages) in English, open TikTidy and choose **DMs → Scan loaded chats**. Scroll in Messages and rescan to include older chats. TikTidy does not open conversations.
+2. Optionally enable **Check linked profiles on scan** before scanning. This visits each identifiable linked profile, including chats with ordinary names. Those visits may be visible to others. A profile with follower counts or other signs of activity is skipped. Profiles that fail to load cannot establish that an account is gone.
+3. Combine any of the three filters below. Select individual chats or use **Select filtered**. Turning a filter off deselects those chats. The scan icon next to a match highlights its original row in the inbox.
+4. Review the matches and run a **Dry run** first. To remove chats from your inbox, turn off **Dry run**, review again, type **DELETE** and confirm. TikTidy cannot restore a deleted chat. Check any uncertain result in Messages before acting again.
+
+| Possible match | Visible clues |
+| --- | --- |
+| Deleted | The name is exactly **User** or **@User**, a linked profile shows only User without stats, or the account is labeled deleted or deactivated. |
+| Blocked | **Account not found** appears as the name, account status or on the linked profile. |
+| Banned | **user** or **@user** followed by at least five digits, or an explicit ban label. |
+
+**These are clues.** Active users can have placeholder names, and an unavailable profile cannot prove a block or ban. Review **Name only** matches especially carefully. Unsupported rows and recognized groups are skipped. Chat results stay in this tab and are excluded from Activity, recovery and exports. Live inbox compatibility remains unverified.
+
+![DM cleanup filters on a simulated inbox](docs/dms.png)
+
+## Review a video batch
 
 | Section | Available action | Check before starting |
 | --- | --- | --- |
@@ -61,7 +78,7 @@ Find local links under **Activity → Saved reposts**. You can preview, open or 
 
 - The script reads visible website controls. No backend, cookie access, authentication tokens, telemetry or remote code dependencies. TikTok still serves its own pages, covers and [embedded previews](https://developers.tiktok.com/docs/en/embed-player).
 - Your userscript manager (Tampermonkey/Violentmonkey) stores preferences and separate progress and history per account handle. **Settings → Clear local data** removes the current account’s saved work and resets shared preferences. Previously downloaded files stay on disk.
-- TikTidy operates on profile videos and their viewers. It does not automate the Studio table, photo posts, drafts or creating collection folders. Missing tabs, unsupported languages, blocked frames and ambiguous buttons may prevent action. Web Locks coordinate tabs in one browser profile only.
+- TikTidy operates on profile videos, their viewers and the loaded Messages list. It does not automate the Studio table, photo posts, drafts or creating collection folders. Missing tabs, unsupported languages, blocked frames and ambiguous buttons may prevent action. Web Locks coordinate tabs in one browser profile only.
 - [Scanner details](docs/scanning.md) · [Action checks](docs/controls.md) · [Research and limitations](docs/research.md) · [Development](CONTRIBUTING.md) · [Release notes](CHANGELOG.md)
 
 MIT © notapples. Independent project with no TikTok affiliation.

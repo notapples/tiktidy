@@ -18,12 +18,17 @@ Ordinary browsing is visible to TikTok. Scans may load more profile content. The
 | --- | --- |
 | Theme, panel position, notification and companion preferences | Shared across accounts until reset |
 | Scanned captions, cover URLs, counts and filters | In the current tab's memory |
-| Current plan | Creator, video ID, available repost date, action, mode and progress under the account handle |
+| DM scan, selections and results | In memory in this tab only. No DM exports, history or recovery. |
+| Current video plan | Creator, video ID, available repost date, action, mode and progress under the account handle |
 | Saved reposts (opt-in) | Video ID, creator, available repost date and local save time per handle until you clear local data |
-| Results | Last ten batches per handle, including video references, available repost dates, action, result, timestamps and brief error information |
+| Video results | Last ten batches per handle, including video references, available repost dates, action, result, timestamps and brief error information |
 | Exports | Wherever you save them. They may include personal data. |
 
 Tampermonkey storage is local script storage, not an encrypted vault. Anyone with access to the browser profile may be able to read it. Avoid shared profiles. A username change can orphan the previous history. Clear stored data before relinquishing a handle. To clear all handles, remove the script and its stored values in Tampermonkey. **Clear history** keeps saved reposts and an active checkpoint. **Clear local data** removes saved repost links and unfinished work for the current handle and resets shared settings. Neither operation deletes downloaded files.
+
+### Direct messages
+
+The inbox scanner uses account labels and row identifiers. It does not open conversations, export messages or store chat metadata in the userscript manager. Checking linked profiles is optional and makes ordinary profile visits. Live DM actions use the current Messages page. A chat batch keeps its pending marker in memory only. After a reload, check Messages manually. The script cannot resume a chat deletion.
 
 ## Operational safeguards
 

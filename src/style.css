@@ -170,3 +170,19 @@ progress::-webkit-progress-value{background:var(--accent)}
   .saveRow label{justify-content:space-between}
   .saveRow button{margin-left:auto}
 }
+
+.dmStart{align-items:center;gap:10px}
+.dmStart button{margin-top:8px}
+.dmTypes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 24px}
+.dmType{cursor:pointer;display:flex;align-items:center;gap:10px;border:1px solid var(--line);padding:12px;border-radius:11px}
+.dmType:has(:checked){background:var(--field)}
+.dmType:hover{border-color:var(--sub)}
+.dmType .stack{gap:2px}
+.dmInfo{display:grid;gap:3px;padding:12px 24px 0}
+@container (max-width:620px){
+  .dmTypes,.dmInfo{padding-left:14px;padding-right:14px}
+  .dmTypes{gap:5px}
+  .dmType{flex-wrap:wrap;gap:5px;padding:8px;font-size:12px}
+  .dmType .stack{width:100%;order:1}
+  .heading:has([name=checkProfiles]) .switch{order:1;width:100%}
+}

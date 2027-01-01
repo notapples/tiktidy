@@ -13,16 +13,17 @@ function mount() {
   function reset(tab) {
     Object.assign(s,{section:tab,tab,screen:'',items:[],filtered:[],plan:[],scanned:false,coverage:'',
       selected:new Set(),excluded:new Set(),action:SECTIONS[tab][1],dry:true,filters:{},sort:'scan',offset:0,
-      saved:[],review:null,preview:null,summary:null,listRows:[],batch:null,filterError:''});
+      checkProfiles:false,checkedProfiles:false,saved:[],review:null,preview:null,summary:null,listRows:[],batch:null,filterError:''});
   }
-  reset('reposts');
+  const landing=()=>/^\/messages\/?$/.test(location.pathname)?'dms':'reposts';
+  reset(landing());
   function syncAccount() {
     const account=readAccount(document);
     if (account===s.account) return;
     const was=s.account;
     s.account=account;
     s.journal=account?new Journal(account):null;
-    reset('reposts');
+    reset(landing());
     s.error=was?'Account changed or signed out. The previous selection was cleared.':'';
     if (s.journal?.active) s.tab='activity';
   }
@@ -65,7 +66,7 @@ function mount() {
     switch (s.screen) {
       case 'saved': return [subheading('Reposts',exportsFor('saved')),
         div('review',mini('Private links for @'+s.account+' in this browser. Videos can become unavailable.')),
-        s.saved.length ? videoList(s,s.saved,'saved') : div('center grow','No saved reposts yet.')];
+        s.saved.length ? itemList(s,s.saved,'saved') : div('center grow','No saved reposts yet.')];
       case 'preview': return previewView(s);
       case 'progress': return progressView(s);
       case 'filters': return filtersView(s);
@@ -154,7 +155,7 @@ function mount() {
     s.error='';
   }
   function review(rows,action,dryRun,recovery=null) {
-    if (!rows.length) throw new SweepError('layout','No unprocessed videos remain. Discard the saved batch to archive its results.');
+    if (!rows.length) throw new SweepError('layout','No unprocessed items remain. Discard the saved batch to archive its results.');
     s.review={rows,action,dryRun,recovery,account:s.account};
     s.summary=null;
     s.review.section=sectionOf(action);
@@ -168,7 +169,8 @@ function mount() {
     ensureAccount();
     checkPage(document,s.account);
     if (s.journal.active) throw new SweepError('lock','Review the unfinished batch in Activity first.');
-    const site=new Site(s.account,s.prefs.companion);
+    const checkProfiles=s.checkProfiles;
+    const site=new Site(s.account,s.prefs.companion && (s.tab!=='dms'||checkProfiles));
     const ctrl=new AbortController();
     const map=new Map();
     s.busy=true;s.found=0;s.scanning=ctrl;
@@ -179,7 +181,7 @@ function mount() {
         mergeItems(map,items,s.tab,s.account);
         s.found=map.size;
         render();
-      }));
+      },checkProfiles));
       reset(s.tab);
       s.coverage=result.complete && map.size?'':result.reason;
       s.scanned=true;
@@ -187,10 +189,11 @@ function mount() {
       if (map.size || ctrl.signal.aborted) {
         reset(s.tab);
         s.scanned=true;
-        s.coverage='Scan interrupted. Only discovered videos are included.';
+        s.coverage='Scan interrupted. Only discovered items are included.';
       }
       if (!ctrl.signal.aborted) s.error=userMessage(error);
     } finally {
+      s.checkedProfiles=s.checkProfiles=checkProfiles;
       site.dispose();
       if (map.size) s.items=[...map.values()];
       s.busy=false;s.scanning=null;
@@ -202,9 +205,11 @@ function mount() {
     checkPage(document,s.account);
     const plan=s.review;
     if (s.screen!=='review' || plan.account!==s.account) return;
-    if (!plan.dryRun && plan.action==='delete' && input('confirm')?.value!=='DELETE') return;
-    const site=plan.dryRun?null:new Site(s.account,s.prefs.companion);
-    const journal=s.journal;
+    if (!plan.dryRun && ['delete','deleteChat'].includes(plan.action) && input('confirm')?.value!=='DELETE') return;
+    const dm=plan.action==='deleteChat';
+    if (dm && s.journal.active) throw new SweepError('lock','Review the unfinished batch in Activity first.');
+    const site=plan.dryRun?null:new Site(s.account,s.prefs.companion && (!dm || plan.rows.some(x=>x.profile)));
+    const journal=dm ? dmJournal() : s.journal;
     const items=plan.recovery?.items || plan.rows;
     const batch=new Batch({items,action:plan.action,dryRun:plan.dryRun,journal,recovery:plan.recovery,
       perform:options=>site.perform(options),
@@ -222,6 +227,7 @@ function mount() {
       await withLease(async()=>{
         ensureAccount();
         if (s.cancelPending) return;
+        if (dm && s.journal.active) throw new SweepError('lock','Review the unfinished batch in Activity first.');
         await batch.run();
       });
       if (!batch.head) return;
@@ -234,11 +240,11 @@ function mount() {
         if (s.section===plan.section && s.scanned) {
           s.items=s.items.filter(x=>!touched.has(x.id));
           for (const id of touched) { s.selected.delete(id);s.excluded.delete(id); }
-          s.coverage='Rescan to refresh the list. Processed and uncertain videos are hidden.';
+          s.coverage=dm?'Rescan Messages to refresh the list. Check uncertain chats manually.':'Rescan to refresh the list. Processed and uncertain videos are hidden.';
         }
       }
       if (s.prefs.notify && window.Notification?.permission==='granted') {
-        try { new Notification('TikTidy',{body:'Batch '+batch.state+'. Open Activity for the results.'}); } catch {}
+        try { new Notification('TikTidy',{body:'Batch '+batch.state+(dm?'. Check this tab for results.':'. Open Activity for the results.')}); } catch {}
       }
     } finally {
       site?.dispose();clearInterval(tick);
@@ -304,10 +310,21 @@ function mount() {
       s.open=true;accountWatch();
     } else if (act==='close' || act==='minimize') {
       s.open=false;
-      if (act==='close') { s.dry=true;go('');s.tab=s.section;s.review=null;s.preview=null;s.summary=null; }
+      if (act==='close') {
+        if (s.section==='dms') reset('dms');
+        s.dry=true;go('');s.tab=s.section;s.review=null;s.preview=null;s.summary=null;
+      }
       accountWatch();
     } else if (act==='detect') syncAccount();
     else if (act==='dismiss') s.error='';
+    else if (act==='locate') {
+      ensureAccount();
+      const item=s.listRows.find(x=>x.id===id);
+      const row=dmCurrent(dmInbox(document,s.account),item);
+      row.scrollIntoView({block:'center'});
+      row.animate([{outline:'3px solid #ff4167'},{outline:'3px solid transparent'}],3000);
+      s.open=false;accountWatch();
+    }
     else if (act==='tab') {
       if (SECTIONS[key] && key!==s.section) reset(key);
       s.tab=key;go('');
@@ -392,7 +409,15 @@ function mount() {
         if (checked) s.selected.add(dataset.id);
         else s.selected.delete(dataset.id);
         focus+='[data-id="'+dataset.id+'"]';
-      } else if (name==='theme') pref(name,value);
+      } else if (name==='dmKind' && s.section==='dms') {
+        s.filters[value]=checked;
+        if (!checked) for (const x of s.items) if (x.kind===value) s.selected.delete(x.id);
+        s.offset=0;s.dry=true;
+        focus+='[value="'+value+'"]';
+      } else if (name==='checkProfiles') {
+        s.checkProfiles=checked;s.dry=true;
+      }
+      else if (name==='theme') pref(name,value);
       else if (name==='companion') pref(name,checked);
       else if (name==='notify') {
         const yes=checked && !!window.Notification && await Notification.requestPermission()==='granted';

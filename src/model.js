@@ -30,6 +30,7 @@ function metric(item, key) {
 
 // Date boundaries use local calendar days. An event date never falls back to publishedAt.
 function selectRows(rows, section, filters = {}, sort = 'scan', now = Date.now()) {
+  if (section==='dms') return rows.filter(row=>filters[row.kind]!==false);
   const key = SECTIONS[section][2], f = filters;
   const recent = Number(f.keep || 0);
   const from = f.from ? Date.parse(f.from + 'T00:00:00') : -Infinity;

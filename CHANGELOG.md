@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — 2027-01-01
+
+- Added inbox cleanup for possible deleted, blocked and banned accounts, with combinable filters and optional linked profile checks.
+- Added chat location, review, dry runs and typed confirmation. DM results stay in memory and uncertain removals require manual review.
+- Tested against simulated inboxes. Live TikTok DM compatibility remains unverified.
+
 ## 0.2.0 — 2026-12-31
 
 - Added optional local repost links, TikTok Favorites and an experimental check for an existing private TikTok collection named Reposts before removing reposts.

@@ -8,6 +8,7 @@ const storage = {
   keys: () => GM_listValues()
 };
 function historyRow(item, action, dryRun, result) {
+  if (action==='deleteChat') return {id:item.id,action,dryRun,...result,retryable:false,timestamp:isoNow()};
   return {id:item.id,creator:item.creator,url:canonical(item),repostedAt:item.repostedAt ?? null,action,dryRun,...result,timestamp:isoNow()};
 }
 function progressOf(rows) {
@@ -57,6 +58,7 @@ class Journal {
   }
   get active() { return this.read('active'); }
   create(action, dryRun, items) {
+    if (action==='deleteChat') throw new SweepError('storage','Chat plans must stay in memory.');
     if (this.active) throw new SweepError('lock','Review the interrupted batch in Activity before starting another.');
     const id=crypto.randomUUID();
     const seen=new Set();

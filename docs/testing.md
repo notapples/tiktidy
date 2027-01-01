@@ -1,3 +1,9 @@
+# Verification record for 0.3.0
+
+The build comparison and syntax check passed on Node 24.15.0. All 100 automated tests passed, including 14 DM tests. The packaged userscript passed the isolated Brave suite on Chromium 159.0.8154.113 at desktop and compact widths.
+
+The synthetic inbox covered the three categories, combined selection, profile visits, stale and duplicate identities, group exclusion, locating a row, dry runs, typed confirmation, removal of only the selected chat and keeping DM metadata out of saved history. A disappearance without supporting evidence was classified as uncertain. These fixtures do not confirm live selectors, account states or server behavior. No real inbox was scanned or changed.
+
 # Verification record for 0.2.0
 
 The build comparison, syntax check and all 86 local test cases passed on Node 24.22.3. The packaged script passed the isolated Chromium 156.0.8078.79 suite, including local link retention, dry runs, private collection membership before removal, interrupted batch recovery and date export.

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         TikTidy
 // @namespace    https://github.com/notapples/tiktidy
-// @version      0.2.0
-// @description  Review and manage TikTok reposts, posts, likes and favorites locally, with dry runs and verified batch actions.
+// @version      0.3.0
+// @description  Review and manage TikTok reposts, posts, likes, favorites and DM chats locally, with dry runs and verified batch actions.
 // @author       notapples
 // @license      MIT
 // @match        https://www.tiktok.com/*
@@ -22,8 +22,8 @@
 (() => {
 'use strict';
 if (window.top !== window.self) return;
-const VERSION = "0.2.0";
-const STYLES = ":host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147483646!important;pointer-events:none!important;display:block!important}\n*{box-sizing:border-box}\n.shell{\n  --bg:#17181b;--field:#202125;--lift:#2a2b30;--hover:#25262a;--fg:#f6f6f7;--sub:#aeafb8;\n  --line:#303136;--accent:#ff4167;--primary:#db1745;--active:#ff5b7c;--good:#56dacf;\n  --tint:#331f29;--alert:#ffcc8a;--note:#30291f;--ring:#60d9dc;\n  color-scheme:dark;color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif;\n  text-align:left;direction:ltr;letter-spacing:normal;-webkit-font-smoothing:antialiased;\n}\n.shell[data-theme=light]{\n  --bg:#fff;--field:#f6f6f8;--lift:#e8e9ed;--hover:#f4f4f6;--fg:#18191e;--sub:#61626e;\n  --line:#e5e6ea;--active:#ca103e;--good:#00756a;--tint:#fff0f3;--alert:#854608;--note:#fff5e7;--ring:#02787b;color-scheme:light\n}\n.dock,.panel{pointer-events:auto;position:fixed;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 32px #0003,0 24px 80px #0003}\n.panel{width:min(784px,calc(100vw - 28px));height:min(686px,calc(100dvh - 32px));max-height:calc(100vh - 16px);display:flex;flex-direction:column;overflow:hidden;border-radius:18px;isolation:isolate;container-type:inline-size}\n.panel:focus{outline:none}\n.dock{bottom:28px;right:24px;display:flex;align-items:center;gap:3px;border-radius:30px;padding:3px}\n.dock .launch{height:40px;min-width:40px;padding:7px;border-radius:24px}\n.miniCount{font-size:12px;padding-right:5px}\n.dock .tool{color:var(--active)}\nbutton,input,select,a{font:inherit;color:inherit;letter-spacing:inherit;outline-offset:2px}\nbutton,a,select,input[type=checkbox],.switch{cursor:pointer}\nbutton:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.list:focus-visible{outline:2px solid var(--ring)}\nbutton,a,.inline,.heading,.bar,.bottom,.pair,.bulk,.searchline,.bounds,.row,.progressHead,.notice,.footnote,.views,.search,.switch{display:flex;align-items:center;gap:9px;min-width:0}\nbutton,a{background:none;border:0;text-decoration:none;font-size:13px;font-weight:600;justify-content:center;gap:7px;white-space:nowrap;padding:0 12px;min-height:34px;border-radius:9px;transition:color .14s,background .14s}\nbutton:hover,a.tool:hover{background:var(--lift);color:var(--fg)}\nbutton:disabled{opacity:.45;pointer-events:none}\nbutton:active:not(:disabled){transform:translateY(1px)}\na:not(.tool){display:inline-flex;color:var(--good);font-weight:500;gap:4px;padding:0;min-height:0;font-size:inherit}\na:not(.tool):hover{text-decoration:underline}\n.tool{width:32px;min-height:32px;padding:0;color:var(--sub);flex:none}\nsvg{flex:none;display:block}\ninput,select{background:var(--field);border:1px solid var(--line);min-height:36px;font-weight:400;font-size:13px;padding:6px 10px;border-radius:9px;min-width:0}\ninput::placeholder{color:var(--sub);opacity:.9}\nselect{font-weight:500;max-width:100%;padding-right:8px}\ninput[type=checkbox]{width:16px;height:16px;min-height:0;accent-color:var(--primary);margin:0;flex:none}\ninput[type=checkbox]:disabled{cursor:default}\ninput[name=confirm]{width:108px;font-weight:600;letter-spacing:.08em}\ninput:disabled,select:disabled{opacity:.5}\n.primary,.danger{background:var(--primary);color:white;min-height:37px;padding:0 17px}\n.primary:hover,.danger:hover{background:#c4103a;color:white}\n.big{min-height:42px;padding:0 20px;font-size:14px}\n.outline{border:1px solid var(--line);background:var(--field)}\n.tinted,.tinted:hover{color:var(--active);background:var(--tint)}\n.quiet,.text,.muted,.views{color:var(--sub)}\n.text{font-size:12px;min-height:28px;padding:0 8px}\n.small{font-size:12px}\nh2,h3,strong,p{margin:0;line-height:1.4}\nh2{font-size:20px;letter-spacing:-.45px;font-weight:700}\nh3{font-size:16px;letter-spacing:-.2px;font-weight:650}\nstrong{font-weight:600}\np{overflow-wrap:anywhere}\n.spacer{flex:1 1 auto}\n.grow{flex:1 1 0;min-height:0}\n.stack{display:flex;flex-direction:column;gap:5px}\n.bar{padding:11px 16px 10px 22px;gap:5px;cursor:move;touch-action:none;user-select:none}\n.brand{font-size:18px;letter-spacing:-.65px;font-weight:750;margin-right:8px}\n.identity{font-size:12px;line-height:1.4;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:1px solid var(--line);padding-left:13px}\nnav{display:flex;gap:22px;padding:0 24px;border-bottom:1px solid var(--line);overflow:auto;scrollbar-width:none;flex:none}\n.tab{color:var(--sub);position:relative;border-radius:0;height:43px;padding:0 2px;min-width:max-content;font-weight:550;outline-offset:-3px}\n.tab:hover,.active{background:none;color:var(--fg)}\n.tab.active::after{content:\"\";position:absolute;inset:auto 0 0;height:2px;background:var(--accent);border-radius:3px}\n.tab.active svg{color:var(--active)}\n.heading{padding:18px 24px 14px;gap:8px;flex:none}\n.count,.badge{background:var(--lift);border-radius:7px;color:var(--sub);font-size:12px;font-weight:600;padding:3px 7px;font-variant-numeric:tabular-nums}\n.notice,.footnote{padding:10px 13px;font-size:12.5px;line-height:1.5;border-radius:10px;color:var(--sub);background:var(--field);margin:0 24px 14px;overflow-wrap:anywhere}\n.notice svg,.footnote svg{flex-shrink:0}\n.notice.error{background:var(--note);color:var(--alert);margin-top:10px}\n.footnote{padding:13px 16px;margin-bottom:20px;gap:12px}\n.footnote>svg{color:var(--good)}\n.footnote strong{color:var(--fg)}\n.center{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:13px;overflow:auto;padding:24px}\n.center p{max-width:340px;margin-bottom:7px;line-height:1.55}\n.center>.muted{max-width:450px}\n.emptyMark{width:66px;height:66px;display:grid;place-items:center;background:var(--field);border:1px solid var(--line);border-radius:20px;color:var(--active);margin-bottom:3px}\n.searchline{padding:0 24px;gap:10px}\n.searchline button,.searchline select{height:37px}\n.search{gap:9px;padding:0 12px;color:var(--sub);background:var(--field);border:1px solid var(--line);border-radius:9px;flex:1}\n.search:focus-within{border-color:var(--ring)}\n.search input{padding:0;color:var(--fg);background:none;border:0;flex:1;min-height:35px;outline:none}\n.bulk{padding:9px 24px 8px 16px;gap:3px}\n.list,.scroller{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--lift) transparent}\n.list{border-top:1px solid var(--line);outline-offset:-3px;overflow-anchor:none}\n.canvas{position:relative}\n.slot{position:absolute;width:100%}\n.row{padding:8px 18px 8px 24px;height:70px;gap:13px;position:relative;isolation:isolate}\n.row:after{content:\"\";position:absolute;inset:auto 24px 0;height:1px;background:var(--line);z-index:-1}\n.row:last-child:after{display:none}\n.row:hover{background:var(--hover)}\n.chosen,.chosen:hover{background:var(--tint)}\n.locked .copy,.locked .cover{opacity:.52}\n.cover{width:41px;height:52px;border-radius:7px;background:var(--lift);flex:none;padding:0;position:relative;overflow:hidden;color:white}\n.cover img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}\n.cover svg{position:relative;fill:white;stroke:white;filter:drop-shadow(0 1px 3px #0009)}\n.cover:hover svg{scale:1.15}\n.copy{flex:1;min-width:0;display:grid;gap:4px}\n.copy strong,.copy span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}\n.copy strong{font-size:14px;unicode-bidi:plaintext}\n.copy span,.views{font-size:12px;color:var(--sub)}\n.views{font-variant-numeric:tabular-nums;gap:6px}\n.row .tool+.tool{margin-left:-11px}\n.row [aria-pressed=true]{color:var(--good)}\n.bottom{gap:14px;padding:15px 24px;border-top:1px solid var(--line);flex:none;background:var(--bg)}\n.selection{gap:1px;font-variant-numeric:tabular-nums}\n.switch{position:relative;white-space:nowrap;font-weight:500;font-size:13px}\n.switch input{opacity:0;position:absolute}\n.track{display:block;width:32px;height:19px;padding:3px;background:#72747d;border-radius:20px;transition:background .16s}\n.track:before{content:\"\";display:block;width:13px;height:13px;background:white;box-shadow:0 1px 2px #0003;border-radius:50%;transition:transform .16s}\n.switch input:checked+.track{background:#008a83}\n.switch input:checked+.track:before{transform:translateX(13px)}\n.switch input:focus-visible+.track{outline:2px solid var(--ring);outline-offset:2px}\n.actionLabel{font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid var(--line)}\n.settings,.form{padding:4px 24px 24px;display:flex;flex-direction:column;gap:15px}\n.settings h3,.form h3{font-size:14px;margin-top:7px}\n.settings .muted,.form .stack,.form .inline{font-size:13px}\n.pair{justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}\n.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}\n.bounds{display:grid;grid-template-columns:1.1fr 1fr 1fr;font-size:13px}\n.review{display:flex;flex-direction:column;gap:7px;padding:0 24px 15px}\n.review .notice{margin:4px 0 0}\n.preview{display:grid;grid-template-columns: minmax(200px,45%) 1fr;gap:24px;padding:4px 24px 24px}\n.preview iframe{width:100%;height:100%;min-height:360px;max-height:570px;border:none;background:black;border-radius:12px}\n.preview .notice{margin:10px 0}\n.preview .pair{overflow-wrap:anywhere}\n.history{width:calc(100% - 32px);padding:15px 8px;margin:0 16px;text-align:left;border-bottom:1px solid var(--line);border-radius:5px;font-weight:400}\n.badge.success,.badge.simulated{color:var(--good)}\n.badge.failed,.badge.uncertain{color:var(--active)}\n.progress{padding:32px clamp(20px,8%,80px);gap:22px;font-variant-numeric:tabular-nums}\n.progressHead{width:100%;font-size:18px}\nprogress{width:100%;height:8px;accent-color:var(--accent);border:0;border-radius:8px;background:var(--field);overflow:hidden}\nprogress::-webkit-progress-bar{background:var(--field)}\nprogress::-webkit-progress-value{background:var(--accent)}\n.metrics{display:grid;grid-template-columns:repeat(4,1fr);width:100%;padding:13px 0}\n.metrics strong{font-size:23px}\n.spinner{width:32px;height:32px;border:3px solid var(--lift);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}\n@keyframes spin{to{transform:rotate(360deg)}}\n@container (max-width:620px){\n  nav{gap:18px;padding:0 14px}\n  .heading,.searchline,.row,.bottom,.bar,.form,.settings{padding-left:14px;padding-right:14px}\n  .bulk{padding-left:6px;padding-right:12px;overflow-x:auto;scrollbar-width:thin}\n  .bulk>*{flex-shrink:0}\n  .bulk .small,.row .views,.tab svg,.actionLabel{display:none}\n  .notice,.footnote{margin-left:14px;margin-right:14px}\n  .row{gap:8px}\n  .bottom{flex-wrap:wrap;gap:8px}\n  .bottom .spacer{min-width:0}\n  .bottom .primary{margin-left:auto}\n  .bottom:has(select[name=action]) .selection{flex-basis:100%;flex-direction:row;align-items:center;gap:10px}\n  .searchline{flex-wrap:wrap;gap:7px}\n  .searchline .search{flex-basis:100%}\n  .searchline select{flex:1}\n  .preview{display:flex;flex-direction:column}\n  .heading{flex-wrap:wrap}\n  .heading button{padding:0 8px}\n  .fields{grid-template-columns:1fr}\n  .history{flex-wrap:wrap;white-space:normal}\n  .switch{white-space:normal}\n}\n@media(max-height:500px){\n  .panel{overflow:auto}\n  .grow{min-height:180px}\n  .bar,.bottom{padding-top:6px;padding-bottom:6px}\n}\n@media(prefers-reduced-motion:reduce){*,:before{animation:none!important;transition:none!important}}\n.saveRow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:8px 24px;border-top:1px solid var(--line);font-size:13px}\n.saveRow label{flex:1 1 345px;white-space:nowrap}\n.saveRow select{flex-shrink:1}\n@container (max-width:520px){\n  .saveRow{padding:6px 14px}\n  .saveRow label{justify-content:space-between}\n  .saveRow button{margin-left:auto}\n}";
+const VERSION = "0.3.0";
+const STYLES = ":host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147483646!important;pointer-events:none!important;display:block!important}\n*{box-sizing:border-box}\n.shell{\n  --bg:#17181b;--field:#202125;--lift:#2a2b30;--hover:#25262a;--fg:#f6f6f7;--sub:#aeafb8;\n  --line:#303136;--accent:#ff4167;--primary:#db1745;--active:#ff5b7c;--good:#56dacf;\n  --tint:#331f29;--alert:#ffcc8a;--note:#30291f;--ring:#60d9dc;\n  color-scheme:dark;color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif;\n  text-align:left;direction:ltr;letter-spacing:normal;-webkit-font-smoothing:antialiased;\n}\n.shell[data-theme=light]{\n  --bg:#fff;--field:#f6f6f8;--lift:#e8e9ed;--hover:#f4f4f6;--fg:#18191e;--sub:#61626e;\n  --line:#e5e6ea;--active:#ca103e;--good:#00756a;--tint:#fff0f3;--alert:#854608;--note:#fff5e7;--ring:#02787b;color-scheme:light\n}\n.dock,.panel{pointer-events:auto;position:fixed;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 32px #0003,0 24px 80px #0003}\n.panel{width:min(784px,calc(100vw - 28px));height:min(686px,calc(100dvh - 32px));max-height:calc(100vh - 16px);display:flex;flex-direction:column;overflow:hidden;border-radius:18px;isolation:isolate;container-type:inline-size}\n.panel:focus{outline:none}\n.dock{bottom:28px;right:24px;display:flex;align-items:center;gap:3px;border-radius:30px;padding:3px}\n.dock .launch{height:40px;min-width:40px;padding:7px;border-radius:24px}\n.miniCount{font-size:12px;padding-right:5px}\n.dock .tool{color:var(--active)}\nbutton,input,select,a{font:inherit;color:inherit;letter-spacing:inherit;outline-offset:2px}\nbutton,a,select,input[type=checkbox],.switch{cursor:pointer}\nbutton:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.list:focus-visible{outline:2px solid var(--ring)}\nbutton,a,.inline,.heading,.bar,.bottom,.pair,.bulk,.searchline,.bounds,.row,.progressHead,.notice,.footnote,.views,.search,.switch{display:flex;align-items:center;gap:9px;min-width:0}\nbutton,a{background:none;border:0;text-decoration:none;font-size:13px;font-weight:600;justify-content:center;gap:7px;white-space:nowrap;padding:0 12px;min-height:34px;border-radius:9px;transition:color .14s,background .14s}\nbutton:hover,a.tool:hover{background:var(--lift);color:var(--fg)}\nbutton:disabled{opacity:.45;pointer-events:none}\nbutton:active:not(:disabled){transform:translateY(1px)}\na:not(.tool){display:inline-flex;color:var(--good);font-weight:500;gap:4px;padding:0;min-height:0;font-size:inherit}\na:not(.tool):hover{text-decoration:underline}\n.tool{width:32px;min-height:32px;padding:0;color:var(--sub);flex:none}\nsvg{flex:none;display:block}\ninput,select{background:var(--field);border:1px solid var(--line);min-height:36px;font-weight:400;font-size:13px;padding:6px 10px;border-radius:9px;min-width:0}\ninput::placeholder{color:var(--sub);opacity:.9}\nselect{font-weight:500;max-width:100%;padding-right:8px}\ninput[type=checkbox]{width:16px;height:16px;min-height:0;accent-color:var(--primary);margin:0;flex:none}\ninput[type=checkbox]:disabled{cursor:default}\ninput[name=confirm]{width:108px;font-weight:600;letter-spacing:.08em}\ninput:disabled,select:disabled{opacity:.5}\n.primary,.danger{background:var(--primary);color:white;min-height:37px;padding:0 17px}\n.primary:hover,.danger:hover{background:#c4103a;color:white}\n.big{min-height:42px;padding:0 20px;font-size:14px}\n.outline{border:1px solid var(--line);background:var(--field)}\n.tinted,.tinted:hover{color:var(--active);background:var(--tint)}\n.quiet,.text,.muted,.views{color:var(--sub)}\n.text{font-size:12px;min-height:28px;padding:0 8px}\n.small{font-size:12px}\nh2,h3,strong,p{margin:0;line-height:1.4}\nh2{font-size:20px;letter-spacing:-.45px;font-weight:700}\nh3{font-size:16px;letter-spacing:-.2px;font-weight:650}\nstrong{font-weight:600}\np{overflow-wrap:anywhere}\n.spacer{flex:1 1 auto}\n.grow{flex:1 1 0;min-height:0}\n.stack{display:flex;flex-direction:column;gap:5px}\n.bar{padding:11px 16px 10px 22px;gap:5px;cursor:move;touch-action:none;user-select:none}\n.brand{font-size:18px;letter-spacing:-.65px;font-weight:750;margin-right:8px}\n.identity{font-size:12px;line-height:1.4;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:1px solid var(--line);padding-left:13px}\nnav{display:flex;gap:22px;padding:0 24px;border-bottom:1px solid var(--line);overflow:auto;scrollbar-width:none;flex:none}\n.tab{color:var(--sub);position:relative;border-radius:0;height:43px;padding:0 2px;min-width:max-content;font-weight:550;outline-offset:-3px}\n.tab:hover,.active{background:none;color:var(--fg)}\n.tab.active::after{content:\"\";position:absolute;inset:auto 0 0;height:2px;background:var(--accent);border-radius:3px}\n.tab.active svg{color:var(--active)}\n.heading{padding:18px 24px 14px;gap:8px;flex:none}\n.count,.badge{background:var(--lift);border-radius:7px;color:var(--sub);font-size:12px;font-weight:600;padding:3px 7px;font-variant-numeric:tabular-nums}\n.notice,.footnote{padding:10px 13px;font-size:12.5px;line-height:1.5;border-radius:10px;color:var(--sub);background:var(--field);margin:0 24px 14px;overflow-wrap:anywhere}\n.notice svg,.footnote svg{flex-shrink:0}\n.notice.error{background:var(--note);color:var(--alert);margin-top:10px}\n.footnote{padding:13px 16px;margin-bottom:20px;gap:12px}\n.footnote>svg{color:var(--good)}\n.footnote strong{color:var(--fg)}\n.center{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:13px;overflow:auto;padding:24px}\n.center p{max-width:340px;margin-bottom:7px;line-height:1.55}\n.center>.muted{max-width:450px}\n.emptyMark{width:66px;height:66px;display:grid;place-items:center;background:var(--field);border:1px solid var(--line);border-radius:20px;color:var(--active);margin-bottom:3px}\n.searchline{padding:0 24px;gap:10px}\n.searchline button,.searchline select{height:37px}\n.search{gap:9px;padding:0 12px;color:var(--sub);background:var(--field);border:1px solid var(--line);border-radius:9px;flex:1}\n.search:focus-within{border-color:var(--ring)}\n.search input{padding:0;color:var(--fg);background:none;border:0;flex:1;min-height:35px;outline:none}\n.bulk{padding:9px 24px 8px 16px;gap:3px}\n.list,.scroller{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--lift) transparent}\n.list{border-top:1px solid var(--line);outline-offset:-3px;overflow-anchor:none}\n.canvas{position:relative}\n.slot{position:absolute;width:100%}\n.row{padding:8px 18px 8px 24px;height:70px;gap:13px;position:relative;isolation:isolate}\n.row:after{content:\"\";position:absolute;inset:auto 24px 0;height:1px;background:var(--line);z-index:-1}\n.row:last-child:after{display:none}\n.row:hover{background:var(--hover)}\n.chosen,.chosen:hover{background:var(--tint)}\n.locked .copy,.locked .cover{opacity:.52}\n.cover{width:41px;height:52px;border-radius:7px;background:var(--lift);flex:none;padding:0;position:relative;overflow:hidden;color:white}\n.cover img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}\n.cover svg{position:relative;fill:white;stroke:white;filter:drop-shadow(0 1px 3px #0009)}\n.cover:hover svg{scale:1.15}\n.copy{flex:1;min-width:0;display:grid;gap:4px}\n.copy strong,.copy span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}\n.copy strong{font-size:14px;unicode-bidi:plaintext}\n.copy span,.views{font-size:12px;color:var(--sub)}\n.views{font-variant-numeric:tabular-nums;gap:6px}\n.row .tool+.tool{margin-left:-11px}\n.row [aria-pressed=true]{color:var(--good)}\n.bottom{gap:14px;padding:15px 24px;border-top:1px solid var(--line);flex:none;background:var(--bg)}\n.selection{gap:1px;font-variant-numeric:tabular-nums}\n.switch{position:relative;white-space:nowrap;font-weight:500;font-size:13px}\n.switch input{opacity:0;position:absolute}\n.track{display:block;width:32px;height:19px;padding:3px;background:#72747d;border-radius:20px;transition:background .16s}\n.track:before{content:\"\";display:block;width:13px;height:13px;background:white;box-shadow:0 1px 2px #0003;border-radius:50%;transition:transform .16s}\n.switch input:checked+.track{background:#008a83}\n.switch input:checked+.track:before{transform:translateX(13px)}\n.switch input:focus-visible+.track{outline:2px solid var(--ring);outline-offset:2px}\n.actionLabel{font-weight:600;font-size:13px;padding-right:12px;border-right:1px solid var(--line)}\n.settings,.form{padding:4px 24px 24px;display:flex;flex-direction:column;gap:15px}\n.settings h3,.form h3{font-size:14px;margin-top:7px}\n.settings .muted,.form .stack,.form .inline{font-size:13px}\n.pair{justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}\n.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}\n.bounds{display:grid;grid-template-columns:1.1fr 1fr 1fr;font-size:13px}\n.review{display:flex;flex-direction:column;gap:7px;padding:0 24px 15px}\n.review .notice{margin:4px 0 0}\n.preview{display:grid;grid-template-columns: minmax(200px,45%) 1fr;gap:24px;padding:4px 24px 24px}\n.preview iframe{width:100%;height:100%;min-height:360px;max-height:570px;border:none;background:black;border-radius:12px}\n.preview .notice{margin:10px 0}\n.preview .pair{overflow-wrap:anywhere}\n.history{width:calc(100% - 32px);padding:15px 8px;margin:0 16px;text-align:left;border-bottom:1px solid var(--line);border-radius:5px;font-weight:400}\n.badge.success,.badge.simulated{color:var(--good)}\n.badge.failed,.badge.uncertain{color:var(--active)}\n.progress{padding:32px clamp(20px,8%,80px);gap:22px;font-variant-numeric:tabular-nums}\n.progressHead{width:100%;font-size:18px}\nprogress{width:100%;height:8px;accent-color:var(--accent);border:0;border-radius:8px;background:var(--field);overflow:hidden}\nprogress::-webkit-progress-bar{background:var(--field)}\nprogress::-webkit-progress-value{background:var(--accent)}\n.metrics{display:grid;grid-template-columns:repeat(4,1fr);width:100%;padding:13px 0}\n.metrics strong{font-size:23px}\n.spinner{width:32px;height:32px;border:3px solid var(--lift);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}\n@keyframes spin{to{transform:rotate(360deg)}}\n@container (max-width:620px){\n  nav{gap:18px;padding:0 14px}\n  .heading,.searchline,.row,.bottom,.bar,.form,.settings{padding-left:14px;padding-right:14px}\n  .bulk{padding-left:6px;padding-right:12px;overflow-x:auto;scrollbar-width:thin}\n  .bulk>*{flex-shrink:0}\n  .bulk .small,.row .views,.tab svg,.actionLabel{display:none}\n  .notice,.footnote{margin-left:14px;margin-right:14px}\n  .row{gap:8px}\n  .bottom{flex-wrap:wrap;gap:8px}\n  .bottom .spacer{min-width:0}\n  .bottom .primary{margin-left:auto}\n  .bottom:has(select[name=action]) .selection{flex-basis:100%;flex-direction:row;align-items:center;gap:10px}\n  .searchline{flex-wrap:wrap;gap:7px}\n  .searchline .search{flex-basis:100%}\n  .searchline select{flex:1}\n  .preview{display:flex;flex-direction:column}\n  .heading{flex-wrap:wrap}\n  .heading button{padding:0 8px}\n  .fields{grid-template-columns:1fr}\n  .history{flex-wrap:wrap;white-space:normal}\n  .switch{white-space:normal}\n}\n@media(max-height:500px){\n  .panel{overflow:auto}\n  .grow{min-height:180px}\n  .bar,.bottom{padding-top:6px;padding-bottom:6px}\n}\n@media(prefers-reduced-motion:reduce){*,:before{animation:none!important;transition:none!important}}\n.saveRow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:8px 24px;border-top:1px solid var(--line);font-size:13px}\n.saveRow label{flex:1 1 345px;white-space:nowrap}\n.saveRow select{flex-shrink:1}\n@container (max-width:520px){\n  .saveRow{padding:6px 14px}\n  .saveRow label{justify-content:space-between}\n  .saveRow button{margin-left:auto}\n}\n\n.dmStart{align-items:center;gap:10px}\n.dmStart button{margin-top:8px}\n.dmTypes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 24px}\n.dmType{cursor:pointer;display:flex;align-items:center;gap:10px;border:1px solid var(--line);padding:12px;border-radius:11px}\n.dmType:has(:checked){background:var(--field)}\n.dmType:hover{border-color:var(--sub)}\n.dmType .stack{gap:2px}\n.dmInfo{display:grid;gap:3px;padding:12px 24px 0}\n@container (max-width:620px){\n  .dmTypes,.dmInfo{padding-left:14px;padding-right:14px}\n  .dmTypes{gap:5px}\n  .dmType{flex-wrap:wrap;gap:5px;padding:8px;font-size:12px}\n  .dmType .stack{width:100%;order:1}\n  .heading:has([name=checkProfiles]) .switch{order:1;width:100%}\n}";
 
 // src/base.js
 const ORIGIN = 'https://www.tiktok.com';
@@ -31,7 +31,8 @@ const SECTIONS = {
   reposts: ['Reposts', 'unrepost', 'repostedAt', 'Repost'],
   posts: ['My Posts', 'private', 'publishedAt', 'Publication'],
   likes: ['Likes', 'unlike', 'likedAt', 'Like'],
-  favorites: ['Favorites', 'unfavorite', 'favoritedAt', 'Favorite']
+  favorites: ['Favorites', 'unfavorite', 'favoritedAt', 'Favorite'],
+  dms: ['DMs','deleteChat']
 };
 const REPOST_OPTIONS = {
   unrepost:'Don’t save',
@@ -41,7 +42,7 @@ const REPOST_OPTIONS = {
 };
 const sectionOf = action => Object.hasOwn(REPOST_OPTIONS,action) ? 'reposts' :
   Object.keys(SECTIONS).find(k=>SECTIONS[k][1]===action) || 'posts';
-const ACTIONS = { unrepost: 'Remove reposts', archive:'Save links and remove reposts',
+const ACTIONS = { deleteChat:'Delete chats', unrepost: 'Remove reposts', archive:'Save links and remove reposts',
   favorite:'Favorite and remove reposts', collect:'Save to Reposts and remove reposts', private: 'Make private', delete: 'Delete posts', unlike: 'Unlike videos', unfavorite: 'Remove favorites' };
 class SweepError extends Error {
   constructor(code, message) {
@@ -71,6 +72,14 @@ function canonical(item) {
   return ORIGIN + '/@' + item.creator + '/video/' + item.id;
 }
 function assertTarget(item, action, account) {
+  if (action==='deleteChat') {
+    if (!account || item.account!==account) throw new SweepError('account','The inbox owner changed.');
+    const match=dmMatch(item,item.profile);
+    if (!match || match.kind!==item.kind || !Object.hasOwn(DM_KINDS,item.kind) ||
+        !/^(?:id:[\w:.-]{1,128}|profile:[\w.]{1,24})$/.test(item.id) || !item.row)
+      throw new SweepError('layout','Invalid chat reference. Rescan Messages.');
+    return;
+  }
   if (!Object.hasOwn(ACTIONS, action) || !item.creator || typeof item.id !== 'string' ||
       item.url !== canonical(item)) throw new SweepError('layout', 'The video address changed.');
   if (['private','delete'].includes(action) && item.creator.toLowerCase() !== account)
@@ -1009,6 +1018,301 @@ async function performAction({ doc, item, action, saveTo, account, signal, guard
   return success('Reopened privacy settings and verified Only you.');
 }
 
+// src/dms.js
+// Inbox data stays in memory. Never derive a target from a display name, list
+// position, last message, or a member of a group chat.
+const DM_KINDS = {deleted:'Deleted', blocked:'Blocked', banned:'Banned'};
+const DM_ROW = '[data-e2e="chat-list-item"],[data-e2e="conversation-item"],[data-e2e="chat-item-container"][data-chat-id],[role="listitem"][data-conversation-id]';
+const DM_NAME = '[data-e2e="chat-list-item-name"],[data-e2e="chat-list-item-nickname"],[data-e2e="conversation-title"],[data-e2e="chat-name"],[data-e2e="conversation-name"],[data-e2e="chat-nickname"],[data-e2e="user-name"],[class*="PName"],[class*="SpanNickName"]';
+const dmVisible = (root,selector)=>[...root.querySelectorAll(selector)].filter(scanVisible);
+const DM_IGNORE='[data-e2e*="preview"],[data-e2e*="last-message"],[data-e2e="chat-item"],[data-e2e="message-content"],[data-e2e="chat-list-item-message"],[class*="LastMessage"]';
+const dmFields=(row,selector)=>dmVisible(row,selector).filter(el=>!el.closest(DM_IGNORE) && el.closest(DM_ROW)===row);
+const dmText = el=>el?.textContent.replace(/\s+/g,' ').trim() || '';
+const dmFail = message=>{throw new SweepError('layout',message);};
+function dmOnly(nodes) { return nodes.length===1 ? nodes[0] : null; }
+function dmValue(root,selector) {
+  const elements=root.matches?.(DM_ROW) ? dmFields(root,selector) : dmVisible(root,selector);
+  const values=new Set(elements.map(dmText).filter(Boolean));
+  return values.size>1 ? null : [...values][0] || '';
+}
+
+function dmStatus(value) {
+  if (/^account not found[.!]?$/i.test(value)) return 'blocked';
+  if (/^(?:(?:this )?account (?:has been |is )?(?:permanently )?banned|banned account)[.!]?$/i.test(value)) return 'banned';
+  if (/^(?:deleted account|(?:this )?account (?:has been |is )?(?:deleted|deactivated))[.!]?$/i.test(value)) return 'deleted';
+  return '';
+}
+
+function dmMatch({name,handle,accountStatus},profile='') {
+  if (profile==='active' || profile==='unknown') return null;
+  if (accountStatus && !dmStatus(accountStatus)) return null;
+  const explicit=dmStatus(accountStatus) || dmStatus(name);
+  if (explicit && profile && explicit!==profile) return null;
+  if (explicit || profile) return {kind:profile || explicit, evidence:profile?'Profile':'Account label'};
+  if (/^@?user\s*\d{5,}$/i.test(name) || (/^@?user$/i.test(name) && /^user\d{5,}$/i.test(handle))) return {kind:'banned',evidence:'Name only'};
+  if (/^@?user$/i.test(name)) return {kind:'deleted',evidence:'Name only'};
+  return null;
+}
+
+function dmIdentity(row) {
+  const key=row.dataset.conversationId || row.dataset.chatId || row.dataset.userId || row.dataset.conversationShortId;
+  if (key) return /^[\w:.-]{1,128}$/.test(key) ? 'id:'+key : '';
+  const links=dmFields(row,'a[href]');
+  if (row.matches('a[href]')) links.push(row);
+  const ids=new Set();
+  for (const a of links) {
+    if (a.origin!==ORIGIN || !/^\/messages(?:\/[\w:.-]+)?\/?$/.test(a.pathname)) continue;
+    const url=new URL(a.href);
+    const id=url.searchParams.get('conversation_id') || url.searchParams.get('conversationId') ||
+      /^\/messages\/(\d+)\/?$/.exec(a.pathname)?.[1];
+    if (id && /^[\w:.-]{1,128}$/.test(id)) ids.add(id);
+  }
+  if (ids.size) return ids.size===1 ? 'id:'+[...ids][0] : '';
+  const handles=new Set(links.map(scanProfileName).filter(Boolean));
+  return handles.size===1 && !/^user$/.test([...handles][0]) ? 'profile:'+[...handles][0] : '';
+}
+
+function dmRead(row,account) {
+  if (row.matches('[data-is-group="true"],[aria-label*="group chat" i]') ||
+      row.querySelector('[data-e2e*="group"],[data-e2e="chat-members"],[data-e2e="group-avatar"]') ||
+      row.closest('[data-e2e="message-requests"],[data-e2e="chat-item"],[role="dialog"]')) return null;
+  const type=row.dataset.conversationType || row.dataset.chatType;
+  if (type && !/^(?:direct|private|single|1)$/i.test(type)) return null;
+  const id=dmIdentity(row);
+  const name=dmValue(row,DM_NAME);
+  const status=dmValue(row,'[data-e2e="account-status"],[data-e2e="chat-account-status"]');
+  const label=dmValue(row,'[data-e2e="chat-username"],[data-e2e="user-unique-id"]');
+  if (!id || name===null || status===null || label===null || name.length>100 ||
+      (!name && !/^@?user\d{5,}$/i.test(label))) return null;
+  const handles=new Set(dmFields(row,'a[href]').map(scanProfileName).filter(Boolean));
+  if (label && /^@?[\w.]{1,24}$/.test(label)) handles.add(label.replace(/^@/,'').toLowerCase());
+  if (handles.size>1 || handles.has(account)) return null;
+  const handle=[...handles][0] || '';
+  return {id,name:name || label,handle,accountStatus:status,account};
+}
+
+function dmInbox(doc,account) {
+  checkPage(doc,account,true);
+  if (!/^\/messages\/?$/.test(doc.location.pathname)) dmFail('Open TikTok Messages and scan again.');
+  const docs=[doc];
+  for (const frame of dmVisible(doc,'iframe')) {
+    const child=frame.contentDocument;
+    if (child?.location.origin===ORIGIN && dmVisible(child,DM_ROW).length) docs.push(child);
+  }
+  const inbox=dmOnly(docs.filter(d=>dmVisible(d,DM_ROW).length));
+  if (!inbox) dmFail('No single chat list found. Load your inbox in Messages and try again.');
+  if (inbox!==doc) {
+    checkPage(inbox,null);
+    if (readAccount(inbox) && readAccount(inbox)!==account) throw new SweepError('account','The inbox account changed.');
+  }
+  return inbox;
+}
+
+function dmProfile(doc,handle) {
+  if (scanProfileName(doc.location)!==handle || doc.readyState==='loading' ||
+      dmVisible(doc,'main [aria-busy="true"],main [role="progressbar"]').length) return 'unknown';
+  const statuses=dmVisible(doc,'main h1,main h2,[data-e2e="user-status"],[data-e2e="user-error-title"],[data-e2e="error-title"],[data-e2e="user-unavailable"]')
+    .map(el=>dmStatus(dmText(el))).filter(Boolean);
+  const stats=dmVisible(doc,'[data-e2e="followers-count"],[data-e2e="following-count"],[data-e2e="likes-count"],[data-e2e="user-post-item"],[data-e2e="follow-button"],[data-e2e="user-bio"]:not(:empty)');
+  if (stats.length) return 'active';
+  if (statuses.length) return new Set(statuses).size===1 ? statuses[0] : 'unknown';
+  const title=dmValue(doc,'[data-e2e="user-title"]');
+  const nick=dmValue(doc,'[data-e2e="user-subtitle"]');
+  if (title && /^@?user$/i.test(title) && (nick==='' || /^@?user$/i.test(nick))) return 'deleted';
+  if (/^@?user\d{5,}$/i.test(title) && (nick==='' || /^@?user(?:\d+)?$/i.test(nick))) return 'banned';
+  return 'unknown';
+}
+
+async function dmInspect(site,handle,signal) {
+  const doc=await site.open(ORIGIN+'/@'+handle,signal);
+  try {
+    let last='';
+    for (let i=0;i<8;i++) {
+      await delay(300,signal);
+      site.guard(signal);
+      const state=dmProfile(doc,handle);
+      if (state==='active' || (state!=='unknown' && state===last && i>=3)) return state;
+      last=state;
+    }
+    return 'unknown';
+  } finally { site.closePage(); }
+}
+
+function dmCurrent(doc,item) {
+  const row=dmOnly(dmVisible(doc,DM_ROW).filter(el=>dmIdentity(el)===item.id));
+  const now=row && dmRead(row,item.account);
+  if (!now || now.name!==item.name || now.handle!==item.handle || now.accountStatus!==item.accountStatus ||
+      (item.id.startsWith('profile:') && row!==item.row)) dmFail('Chat unavailable or changed. Rescan Messages.');
+  return row;
+}
+
+async function scanDMs({doc,account,signal,onItems,inspect}) {
+  checkPage(doc,account);
+  const inbox=dmInbox(doc,account);
+  const rows=dmVisible(inbox,DM_ROW);
+  const counts=new Map();
+  for (const row of rows) {
+    const id=dmIdentity(row);
+    counts.set(id,(counts.get(id)||0)+1);
+  }
+  let unsupported=0;
+  for (const [index,row] of rows.entries()) {
+    if (index && index%50===0) {
+      await delay(0,signal);
+      if (inbox!==dmInbox(doc,account)) dmFail('Inbox changed. Rescan Messages.');
+    }
+    signal.throwIfAborted();
+    if (!row.isConnected || !scanVisible(row)) {unsupported++;continue;}
+    const info=dmRead(row,account);
+    if (!info || counts.get(info.id)!==1) {unsupported++;continue;}
+    let profile='';
+    if (inspect && info.handle) {
+      profile=await inspect(info.handle,signal);
+      signal.throwIfAborted();
+      if (inbox!==dmInbox(doc,account)) dmFail('Inbox changed. Rescan Messages.');
+      if (profile==='unknown') unsupported++;
+    }
+    const match=dmMatch(info,profile);
+    if (!match) continue;
+    const item={...info,...match,row,profile};
+    if (inspect && dmCurrent(inbox,item)!==row) dmFail('The chat list changed. Scan again.');
+    onItems([item]);
+  }
+  return {complete:false,reason:countText(rows.length)+' loaded chats checked. '+(unsupported?countText(unsupported)+' unsupported or ambiguous. ':'')+'Load older chats and rescan for more.'};
+}
+
+// No conversation metadata, profile names or message text in GM storage.
+// The existing sequential queue still records intent before a possible change.
+function dmJournal() {
+  return {
+    create(action,dryRun,items) {
+      return {action,dryRun,total:items.length,cursor:0,pending:false,elapsed:0};
+    },
+    save(){},
+    append(head,row){ this.appendBlock(head,[row]); },
+    appendBlock(head,rows){ head.cursor+=rows.length; head.pending=false; },
+    finish(){}
+  };
+}
+
+const DM_BUTTONS='button,[role="button"],[role="menuitem"],[data-e2e="chat-delete"],[data-e2e="chat-more"]';
+const dmLabel=el=>el.getAttribute('aria-label')?.trim() || dmText(el);
+const dmButtons=root=>dmVisible(root,DM_BUTTONS).filter(el=>!el.matches(':disabled,[aria-disabled="true"]') &&
+  !el.closest(DM_IGNORE) && (!root.matches(DM_ROW) || el.closest(DM_ROW)===root));
+const dmDeleteButton=root=>dmOnly(dmButtons(root).filter(el=>/^delete (?:this )?(?:chat|conversation)$/i.test(dmLabel(el)) ||
+  (el.dataset.e2e==='chat-delete' && /^delete$/i.test(dmLabel(el)))));
+
+function dmConfirm(dialog,item) {
+  const text=dmText(dialog);
+  if (!/^(?:are you sure you want to )?delete (?:this |the )?(?:chat|conversation)\?/i.test(text) ||
+      /unsend|everyone|both (?:sides|people)|delete (?:this |a )?message|leave group/i.test(text)) return null;
+  const bound=dialog.dataset.conversationId || dialog.dataset.chatId || dialog.dataset.userId;
+  if (bound && 'id:'+bound!==item.id) return null;
+  const name=dmValue(dialog,DM_NAME);
+  if (name===null || (name && name!==item.name)) return null;
+  if (dmVisible(dialog,'a[href]').map(scanProfileName).some(handle=>handle && handle!==item.handle)) return null;
+  const buttons=dmButtons(dialog);
+  if (!buttons.some(b=>/^cancel$/i.test(dmLabel(b)))) return null;
+  return dmOnly(buttons.filter(b=>/^delete(?: chat| conversation| for me)?$/i.test(dmLabel(b))));
+}
+
+async function deleteDM({doc,item,account,signal,commit,inspect}) {
+  assertTarget(item,'deleteChat',account);
+  const inbox=dmInbox(doc,account);
+  if (inbox!==item.row.ownerDocument) dmFail('The inbox changed. Rescan Messages.');
+  const start=doc.URL;
+  const guard=(dialog=false)=>{
+    signal.throwIfAborted();
+    if (doc.URL!==start || !/^\/messages\/?$/.test(doc.location.pathname) || !inbox.defaultView ||
+        (doc!==inbox && inbox.defaultView.frameElement?.contentDocument!==inbox)) dmFail('Messages changed. Rescan the inbox.');
+    checkPage(doc,account,dialog && doc===inbox);
+    if (doc!==inbox) {
+      checkPage(inbox,null,dialog);
+      const owner=readAccount(inbox);
+      if (owner && owner!==account) throw new SweepError('account','The inbox account changed.');
+    }
+    if (doc.defaultView.navigator.onLine===false) throw new SweepError('transient','Connection lost.');
+  };
+  const current=(dialog=false)=>{
+    guard(dialog);
+    return dmCurrent(inbox,item);
+  };
+  const waitFor=async(read,reason)=>{
+    for (let i=0;i<25;i++) {
+      const result=read();
+      if (result) return result;
+      await delay(120,signal);
+    }
+    dmFail(reason);
+  };
+  current();
+  if (item.profile && await inspect(item.handle,signal)!==item.profile)
+    return {status:'skipped',reason:'Profile changed or unavailable. Rescan to review it.'};
+  const row=current();
+  row.scrollIntoView?.({block:'nearest'});
+  row.dispatchEvent(new inbox.defaultView.MouseEvent('mouseover',{bubbles:true}));
+  await delay(150,signal);
+  if (current()!==row) dmFail('The inbox refreshed. Scan again.');
+  let trigger;
+  function removeControl() {
+    const live=current();
+    if (live!==row) dmFail('The reviewed chat moved. Scan again.');
+    let scope=live;
+    if (trigger) {
+      if (!live.contains(trigger)) dmFail('Chat menu changed.');
+      const id=trigger.getAttribute('aria-controls');
+      const menu=id && inbox.getElementById(id);
+      if (menu?.dataset.conversationId && 'id:'+menu.dataset.conversationId!==item.id) dmFail('Chat menu belongs to another conversation.');
+      if (menu && scanVisible(menu) && menu.matches('[role="menu"]') &&
+          trigger.getAttribute('aria-expanded')==='true' && !menu.closest(DM_ROW)) scope=menu;
+    }
+    const del=dmDeleteButton(scope);
+    if (del) return del;
+    if (trigger) {
+      const menu=scope===live ? dmOnly(dmVisible(live,'[role="menu"]')) : scope;
+      if (menu) return dmOnly(dmButtons(menu).filter(el=>/^delete$/i.test(dmLabel(el))));
+    }
+  }
+  if (!removeControl()) {
+    trigger=dmOnly(dmButtons(row).filter(el=>el.dataset.e2e==='chat-more' ||
+      /^(?:more(?: options)?|chat options|conversation options)$/i.test(dmLabel(el))));
+    if (!trigger || trigger.getAttribute('aria-expanded')==='true') dmFail('No supported chat menu. Check Messages manually.');
+    trigger.click();
+    await waitFor(removeControl,'No chat deletion option in the reviewed row.');
+  }
+  const dialogs=()=>dmVisible(inbox,actionUI.dialog);
+  const notices=()=>dmVisible(inbox,actionUI.notices).filter(el=>/^(?:chat|conversation) (?:successfully )?deleted(?: successfully)?[.!]?$/i.test(dmText(el)));
+  const prior=new Set(notices());
+  const before=new Set(dmVisible(inbox,DM_ROW));
+  const button=removeControl();
+  if (!button) dmFail('The delete option changed.');
+  commit();
+  if (removeControl()!==button) dmFail('Chat changed before deletion.');
+  button.click();
+  let confirmed=false;
+  let stable=0;
+  await waitFor(()=>{
+    guard(true);
+    const open=dialogs();
+    if (open.length) {
+      const dialog=dmOnly(open);
+      if (confirmed && dialog===confirmed) return false;
+      const confirm=!confirmed && dialog && dmConfirm(dialog,item);
+      if (!confirm || current(true)!==row) throw new SweepError('ambiguous','Unexpected chat confirmation. Check Messages manually.');
+      confirmed=dialog;
+      confirm.click();
+      return false;
+    }
+    const after=dmVisible(inbox,DM_ROW);
+    const gone=!row.isConnected && !after.some(el=>dmIdentity(el)===item.id);
+    const shrank=after.length>0 && before.size===after.length+1 && after.every(el=>before.has(el));
+    const success=notices().some(el=>!prior.has(el)) || (confirmed && shrank);
+    stable=gone && success ? stable+1 : 0;
+    return stable>=2;
+  },'Chat removal could not be verified. Check Messages manually.');
+  return {status:'success',reason:'Chat removed from your inbox.'};
+}
+
 // src/model.js
 const COUNTERS = {views:'Views', likes:'Likes', comments:'Comments', shares:'Shares', duration:'Seconds', engagement:'Engagement'};
 const cleanText = x => String(x ?? '').toLowerCase().trim();
@@ -1042,6 +1346,7 @@ function metric(item, key) {
 
 // Date boundaries use local calendar days. An event date never falls back to publishedAt.
 function selectRows(rows, section, filters = {}, sort = 'scan', now = Date.now()) {
+  if (section==='dms') return rows.filter(row=>filters[row.kind]!==false);
   const key = SECTIONS[section][2], f = filters;
   const recent = Number(f.keep || 0);
   const from = f.from ? Date.parse(f.from + 'T00:00:00') : -Infinity;
@@ -1268,7 +1573,9 @@ class Site {
     this.muteObserver.observe(doc.body,{subtree:true,childList:true});
   }
 
-  async scan(section, signal, onItems) {
+  async scan(section, signal, onItems, checkProfiles=false) {
+    if (section==='dms') return scanDMs({doc:document, account:this.account, signal,onItems,
+      inspect:checkProfiles ? (handle,sig)=>dmInspect(this,handle,sig) : null});
     const profile = ORIGIN+'/@'+this.account;
     const local = !this.popup && scanProfileName(document.location)===this.account;
     const doc = local ? document : await this.open(profile,signal);
@@ -1297,6 +1604,8 @@ class Site {
   async perform({item,action,signal,commit}) {
     const account = this.account;
     assertTarget(item,action,account);
+    if (action==='deleteChat') return deleteDM({doc:document,item,account,signal,commit,
+      inspect:(handle,sig)=>dmInspect(this,handle,sig)});
     const guard = () => this.guard(signal,true);
     const detail = () => this.open(item.url, signal);
     const source = sectionOf(action)==='posts' ? null : sectionOf(action);
@@ -1333,6 +1642,7 @@ const storage = {
   keys: () => GM_listValues()
 };
 function historyRow(item, action, dryRun, result) {
+  if (action==='deleteChat') return {id:item.id,action,dryRun,...result,retryable:false,timestamp:isoNow()};
   return {id:item.id,creator:item.creator,url:canonical(item),repostedAt:item.repostedAt ?? null,action,dryRun,...result,timestamp:isoNow()};
 }
 function progressOf(rows) {
@@ -1382,6 +1692,7 @@ class Journal {
   }
   get active() { return this.read('active'); }
   create(action, dryRun, items) {
+    if (action==='deleteChat') throw new SweepError('storage','Chat plans must stay in memory.');
     if (this.active) throw new SweepError('lock','Review the interrupted batch in Activity before starting another.');
     const id=crypto.randomUUID();
     const seen=new Set();
@@ -1640,6 +1951,7 @@ const GLYPHS = {
   posts:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   likes:'M12 21 3.6 12.5C-2 6 6 0 12 6c6-6 14 0 8.4 6.5Z',
   favorites:'M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-5z',
+  dms:'M21 11a9 8 0 0 1-9 8H9l-5 3 1-6a9 8 0 1 1 16-5ZM8 10h8m-8 4h5',
   activity:'M3 11a9 9 0 1 1 2 7M3 5v6h5m4-4v6l4 2',
   settings:'M9 4 10 2h4l1 2 2 1 2-.2 2 3.4-1.5 2v3.6l1.5 2-2 3.4-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3.4 1.5-2v-3.6L3 8.2l2-3.4 2 .2zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
   search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
@@ -1766,7 +2078,8 @@ function videoRow(s,x,mode,index) {
 }
 
 // Render only the viewport plus overscan. Keyboard users can step through virtual rows.
-function videoList(s,rows,mode) {
+function itemList(s,rows,mode,dm=false) {
+  if (dm && !rows.length) return div('center grow',h('h3','','No matching chats'),mini('Try a different filter.'));
   if (!rows.length) return div('center grow',h('h3','','No matching videos'),mini('Try a different search or filter.'));
   s.listSize=rows.length;
   s.listRows=rows;
@@ -1774,7 +2087,7 @@ function videoList(s,rows,mode) {
   const slot=div('slot');
   const canvas=div('canvas',slot);
   canvas.style.height=(rows.length*step)+'px';
-  const list=h('div',{class:'list grow',role:'list',tabindex:0,'aria-label':labelOf(rows.length)},canvas);
+  const list=h('div',{class:'list grow',role:'list',tabindex:0,'aria-label':labelOf(rows.length,dm?'chat':'video')},canvas);
   let first=-1,last=-1;
   function paint() {
     const a=Math.max(0,Math.floor(list.scrollTop/step)-4);
@@ -1782,7 +2095,7 @@ function videoList(s,rows,mode) {
     if (a===first && b===last) return;
     first=a; last=b;
     slot.style.top=a*step+'px';
-    slot.replaceChildren(...rows.slice(a,b).map((x,i)=>videoRow(s,x,mode,a+i)));
+    slot.replaceChildren(...rows.slice(a,b).map((x,i)=>(dm?dmRow:videoRow)(s,x,mode,a+i)));
   }
   list.addEventListener('scroll',()=>{s.offset=list.scrollTop;paint();},{passive:true});
   list.addEventListener('keydown',e=>{
@@ -1794,13 +2107,55 @@ function videoList(s,rows,mode) {
     list.scrollTop=Math.max(0,next*step-2*step);
     paint();
     const dest=slot.querySelector('[data-index="'+next+'"]');
-    (dest.querySelector('input:enabled') || dest.querySelector('button')).focus();
+    (dest.querySelector('input:enabled') || dest.querySelector('button') || dest).focus();
   });
   s.after=()=>{ list.scrollTop=s.offset || 0;paint(); };
   return list;
 }
 
+function dmRow(s,x,mode,index) {
+  const choose=mode==='select';
+  const selected=choose && s.selected.has(x.id);
+  const title=x.name+(x.handle && cleanText(x.name).replace(/^@/,'')!==x.handle?' · @'+x.handle:'');
+  const ref=x.id.startsWith('id:')?'Chat '+x.id.slice(3):'@'+x.handle;
+  const detail=x.reason || x.evidence+' · '+ref;
+  return h('div',{class:'row'+(selected?' chosen':''),'data-index':index,tabindex:-1,role:'listitem','aria-posinset':index+1,'aria-setsize':s.listSize},
+    choose && field('pick','',{type:'checkbox','data-id':x.id,checked:selected,'aria-label':'Select chat '+title+' '+x.id}),
+    div('copy',h('strong',{title},title),h('span',{title:detail},detail)),
+    txt(STATUS[x.status] || DM_KINDS[x.kind],'badge '+(x.status || '')),
+    mode!=='results' && tool('locate','Show in inbox','scan',{'data-id':x.id}));
+}
+
+function dmView(s) {
+  const here=/^\/messages\/?$/.test(location.pathname);
+  const checking=switcher('checkProfiles',s.checkProfiles,'Check linked profiles on scan');
+  if (!s.items.length || !here) return [
+    div('center grow',div('emptyMark',icon('dms',34)),h('h2','',here && s.scanned?'No matching chats':'Clean up DMs'),
+      h('p','muted',here && s.scanned?s.coverage:'Find chats labeled User, Account not found or @user followed by numbers. Review each match before deleting.'),
+      !here ? linkOut(ORIGIN+'/messages','Open TikTok Messages') :
+      !s.account ? div('stack','Sign in and make sure your Profile link is visible.',btn('detect','Check account','repeat','outline')) :
+      div('stack dmStart',checking,mini('Optional visits to linked profiles can appear in profile view history.'),
+        btn('scan',s.scanned?'Scan again':'Scan loaded chats','scan','primary big'))),
+    div('footnote',icon('shield',19),div('','Scan only with permission. TikTidy does not open conversations or save chat data. ',helpLink()))];
+  const n=s.plan.length;
+  const pending=s.checkedProfiles!==s.checkProfiles;
+  const hints={deleted:'User',blocked:'Account not found',banned:'@user + 5 or more digits'};
+  return [
+    panelTitle('DM cleanup',checking,btn('scan','Rescan','repeat','outline')),
+    div('dmTypes',...Object.entries(DM_KINDS).map(([kind,label])=>
+      h('label','dmType',field('dmKind',kind,{type:'checkbox',checked:s.filters[kind]!==false}),
+        div('stack',h('strong','',label),mini(hints[kind])),spacer(),txt(countText(s.items.filter(x=>x.kind===kind).length),'count')))),
+    div('dmInfo',mini(pending?'Rescan to apply your profile check setting. Linked profile visits may be visible to others.':s.coverage),
+      mini('Possible matches only. Active accounts can use these names. Use the scan icon to locate a chat.')),
+    div('bulk',btn('all','Select filtered ('+countText(s.filtered.length)+')',null,'text'),
+      btn('none','Deselect all',null,'text'),spacer(),mini('Results stay in this tab')),
+    itemList(s,s.filtered,'select',true),
+    bottom(h('strong','',countText(n)+' selected'),spacer(),txt('Delete chats','actionLabel'),
+      switcher('dry',s.dry,'Dry run'),btn('review',['Review',icon('arrow',16)],null,'primary',{disabled:!n || pending}))];
+}
+
 function libraryView(s) {
+  if (s.tab==='dms') return dmView(s);
   if (!s.items.length) return emptyView(s);
   const n=s.plan.length, m=s.filtered.length;
   const fcount=Object.keys(s.filters).filter(k=>k!=='query' && !!s.filters[k]).length;
@@ -1818,7 +2173,7 @@ function libraryView(s) {
       btn('invert','Invert',null,'text'),btn('none','Deselect all',null,'text'),scoped && btn('reset','Clear filters',null,'text'),
       spacer(),s.excluded.size>0 && btn('includeAll',s.excluded.size+' excluded · Reset',null,'text'),
       !s.excluded.size && mini(countText(m)+' shown')),
-    s.filterError ? div('center grow',warning(s.filterError)) : videoList(s,s.filtered,'select'),
+    s.filterError ? div('center grow',warning(s.filterError)) : itemList(s,s.filtered,'select'),
     s.tab==='reposts' && div('saveRow',
       h('label','inline','Save before removal',optionList('saveTo',REPOST_OPTIONS,s.action)),
       btn('saved','Saved reposts','favorites','quiet')),
@@ -1863,22 +2218,24 @@ function filtersView(s) {
 
 function reviewView(s) {
   const {rows,action,dryRun,recovery}=s.review;
-  const deletion=action==='delete' && !dryRun;
-  const n=labelOf(rows.length,action==='delete'?'post':'video');
-  return [subheading(dryRun?'Review dry run':'Review changes',exportsFor('review')),
+  const dm=action==='deleteChat';
+  const deletion=(dm || action==='delete') && !dryRun;
+  const n=labelOf(rows.length,dm?'chat':action==='delete'?'post':'video');
+  return [subheading(dryRun?'Review dry run':'Review changes',!dm && exportsFor('review')),
     div('review',h('h3','',(deletion?'Delete '+n:ACTIONS[action]+' · '+n)+' · @'+s.account),
-      mini('About '+eta(rows.length)+' live. Exports contain metadata only, never video files.'),
+      dm ? mini('Check each chat carefully. A name or missing profile cannot prove a deletion, block or ban.') : mini('About '+eta(rows.length)+' live. Exports contain metadata only, never video files.'),
       action==='archive' && mini('Keep links in TikTidy’s private Reposts list on this browser before removal.'),
       action==='favorite' && mini('Keep local links and verify TikTok Favorites before removal. No TikTok folder is selected.'),
       action==='collect' && mini('Create a private Reposts collection on TikTok first. TikTidy keeps local links and adds Favorites. If private membership can’t be verified, the favorite may remain and the repost stays.'),
       recovery && warning('Interrupted batch. Only the remaining items are listed. Any uncertain item is excluded.'),
       warning(dryRun?'Simulation only. This lists the exact targets. No account changes or live eligibility checks.':
+        dm?'This removes the selected chats from your inbox. TikTidy cannot restore them. Results stay in this tab only.':
         deletion?'You are deleting '+n+'. Recovery may be limited or unavailable. Save any videos you want to keep first.':
         {private:'Sets the audience to Only you. People who could previously view these posts will lose access.',
          unrepost:'Removes your reposts. Original videos stay with their creators.',
          unlike:'Removes your likes from these videos.',
          unfavorite:'Removes the selected videos from Favorites, which can affect collections.'}[sectionOf(action)==='reposts'?'unrepost':action])),
-    videoList(s,rows,'review'),
+    itemList(s,rows,'review',dm),
     bottom(deletion?h('label','inline','Type DELETE',field('confirm','',{autocomplete:'off',maxlength:6,'aria-label':'Type DELETE'})):mini('Keep this tab open and active.'),
       spacer(),btn('start',dryRun?'Run simulation':deletion?'Delete '+n:'Confirm '+n,null,deletion?'danger':'primary',{disabled:deletion}))];
 }
@@ -1921,7 +2278,7 @@ function settingsView(s) {
     switcher('companion',p.companion,'Use a separate TikTok window'),
     mini('Try a separate window if embedded pages cannot load. Keep it open and leave its controls alone. Live actions always require review.'),
     h('h3','','Privacy'),
-    h('p','muted','Scans stay in memory. Tampermonkey stores preferences, unfinished work and the last ten batches per account. Exports never back up video files.'),
+    h('p','muted','DM results stay in this tab. Your script manager stores preferences, unfinished video work and the last ten video batches per account.'),
     div('inline',btn('clear','Clear local data',null,'outline',{disabled:!s.account}),helpLink()),
     mini('Use only where authorized. Alt + Shift + X stops work immediately.'))];
 }
@@ -1931,7 +2288,7 @@ function activityView(s) {
   const history=s.journal.history;
   const shown=history.filter(x=>!s.historyFilter || (s.historyFilter==='dry' ? x.dryRun : !x.dryRun && x.action===s.historyFilter));
   const pending=s.journal.active;
-  return [panelTitle('Activity',optionList('historyFilter',{'':'All batches',dry:'Dry runs',...ACTIONS},s.historyFilter,{'aria-label':'Filter activity'}),
+  return [panelTitle('Activity',optionList('historyFilter',{'':'All batches',dry:'Dry runs',...Object.fromEntries(Object.entries(ACTIONS).filter(([k])=>k!=='deleteChat'))},s.historyFilter,{'aria-label':'Filter activity'}),
     btn('saved','Saved reposts','favorites','quiet'),
     btn('clearHistory','Clear history',null,'quiet',{disabled:!history.length})),
     pending && div('notice',txt('Unfinished batch · '+ACTIONS[pending.action]),spacer(),btn('recover','Review',null,'outline'),btn('discard','Discard',null,'quiet')),
@@ -1943,14 +2300,15 @@ function activityView(s) {
 
 function resultView(s) {
   const {rows,head}=s.summary;
+  const dm=head.action==='deleteChat';
   const stats=progressOf(rows);
   const listed=rows.filter(x=>!s.status || x.status===s.status);
   const retry=rows.some(x=>x.retryable && x.status==='failed');
-  return [subheading(head.state==='stopped'?'Batch stopped':head.dryRun?'Dry run complete':'Batch results',exportsFor('results')),
+  return [subheading(head.state==='stopped'?'Batch stopped':head.dryRun?'Dry run complete':'Batch results',!dm && exportsFor('results')),
     div('review',h('h3','',ACTIONS[head.action]+' · '+formatTime(head.elapsed)),
       mini(stats.done+(head.dryRun?' simulated':' verified')+'   ·   '+stats.failed+' failed   ·   '+stats.skipped+' skipped   ·   '+(head.total-rows.length)+' remaining'),
-      stats.uncertain>0 && warning(stats.uncertain+' unverified. Check these videos manually. They won’t be retried.')),
-    videoList(s,listed,'results'),
+      stats.uncertain>0 && warning(stats.uncertain+' unverified. Check these items manually. They won’t be retried.')),
+    itemList(s,listed,'results',dm),
     bottom(optionList('status',{'':'All results',...STATUS},s.status,{'aria-label':'Filter results'}),spacer(),
       retry && btn('retry','Review retryable items','repeat','outline'),btn('back','Done','check','primary'))];
 }
@@ -1971,16 +2329,17 @@ function mount() {
   function reset(tab) {
     Object.assign(s,{section:tab,tab,screen:'',items:[],filtered:[],plan:[],scanned:false,coverage:'',
       selected:new Set(),excluded:new Set(),action:SECTIONS[tab][1],dry:true,filters:{},sort:'scan',offset:0,
-      saved:[],review:null,preview:null,summary:null,listRows:[],batch:null,filterError:''});
+      checkProfiles:false,checkedProfiles:false,saved:[],review:null,preview:null,summary:null,listRows:[],batch:null,filterError:''});
   }
-  reset('reposts');
+  const landing=()=>/^\/messages\/?$/.test(location.pathname)?'dms':'reposts';
+  reset(landing());
   function syncAccount() {
     const account=readAccount(document);
     if (account===s.account) return;
     const was=s.account;
     s.account=account;
     s.journal=account?new Journal(account):null;
-    reset('reposts');
+    reset(landing());
     s.error=was?'Account changed or signed out. The previous selection was cleared.':'';
     if (s.journal?.active) s.tab='activity';
   }
@@ -2023,7 +2382,7 @@ function mount() {
     switch (s.screen) {
       case 'saved': return [subheading('Reposts',exportsFor('saved')),
         div('review',mini('Private links for @'+s.account+' in this browser. Videos can become unavailable.')),
-        s.saved.length ? videoList(s,s.saved,'saved') : div('center grow','No saved reposts yet.')];
+        s.saved.length ? itemList(s,s.saved,'saved') : div('center grow','No saved reposts yet.')];
       case 'preview': return previewView(s);
       case 'progress': return progressView(s);
       case 'filters': return filtersView(s);
@@ -2112,7 +2471,7 @@ function mount() {
     s.error='';
   }
   function review(rows,action,dryRun,recovery=null) {
-    if (!rows.length) throw new SweepError('layout','No unprocessed videos remain. Discard the saved batch to archive its results.');
+    if (!rows.length) throw new SweepError('layout','No unprocessed items remain. Discard the saved batch to archive its results.');
     s.review={rows,action,dryRun,recovery,account:s.account};
     s.summary=null;
     s.review.section=sectionOf(action);
@@ -2126,7 +2485,8 @@ function mount() {
     ensureAccount();
     checkPage(document,s.account);
     if (s.journal.active) throw new SweepError('lock','Review the unfinished batch in Activity first.');
-    const site=new Site(s.account,s.prefs.companion);
+    const checkProfiles=s.checkProfiles;
+    const site=new Site(s.account,s.prefs.companion && (s.tab!=='dms'||checkProfiles));
     const ctrl=new AbortController();
     const map=new Map();
     s.busy=true;s.found=0;s.scanning=ctrl;
@@ -2137,7 +2497,7 @@ function mount() {
         mergeItems(map,items,s.tab,s.account);
         s.found=map.size;
         render();
-      }));
+      },checkProfiles));
       reset(s.tab);
       s.coverage=result.complete && map.size?'':result.reason;
       s.scanned=true;
@@ -2145,10 +2505,11 @@ function mount() {
       if (map.size || ctrl.signal.aborted) {
         reset(s.tab);
         s.scanned=true;
-        s.coverage='Scan interrupted. Only discovered videos are included.';
+        s.coverage='Scan interrupted. Only discovered items are included.';
       }
       if (!ctrl.signal.aborted) s.error=userMessage(error);
     } finally {
+      s.checkedProfiles=s.checkProfiles=checkProfiles;
       site.dispose();
       if (map.size) s.items=[...map.values()];
       s.busy=false;s.scanning=null;
@@ -2160,9 +2521,11 @@ function mount() {
     checkPage(document,s.account);
     const plan=s.review;
     if (s.screen!=='review' || plan.account!==s.account) return;
-    if (!plan.dryRun && plan.action==='delete' && input('confirm')?.value!=='DELETE') return;
-    const site=plan.dryRun?null:new Site(s.account,s.prefs.companion);
-    const journal=s.journal;
+    if (!plan.dryRun && ['delete','deleteChat'].includes(plan.action) && input('confirm')?.value!=='DELETE') return;
+    const dm=plan.action==='deleteChat';
+    if (dm && s.journal.active) throw new SweepError('lock','Review the unfinished batch in Activity first.');
+    const site=plan.dryRun?null:new Site(s.account,s.prefs.companion && (!dm || plan.rows.some(x=>x.profile)));
+    const journal=dm ? dmJournal() : s.journal;
     const items=plan.recovery?.items || plan.rows;
     const batch=new Batch({items,action:plan.action,dryRun:plan.dryRun,journal,recovery:plan.recovery,
       perform:options=>site.perform(options),
@@ -2180,6 +2543,7 @@ function mount() {
       await withLease(async()=>{
         ensureAccount();
         if (s.cancelPending) return;
+        if (dm && s.journal.active) throw new SweepError('lock','Review the unfinished batch in Activity first.');
         await batch.run();
       });
       if (!batch.head) return;
@@ -2192,11 +2556,11 @@ function mount() {
         if (s.section===plan.section && s.scanned) {
           s.items=s.items.filter(x=>!touched.has(x.id));
           for (const id of touched) { s.selected.delete(id);s.excluded.delete(id); }
-          s.coverage='Rescan to refresh the list. Processed and uncertain videos are hidden.';
+          s.coverage=dm?'Rescan Messages to refresh the list. Check uncertain chats manually.':'Rescan to refresh the list. Processed and uncertain videos are hidden.';
         }
       }
       if (s.prefs.notify && window.Notification?.permission==='granted') {
-        try { new Notification('TikTidy',{body:'Batch '+batch.state+'. Open Activity for the results.'}); } catch {}
+        try { new Notification('TikTidy',{body:'Batch '+batch.state+(dm?'. Check this tab for results.':'. Open Activity for the results.')}); } catch {}
       }
     } finally {
       site?.dispose();clearInterval(tick);
@@ -2262,10 +2626,21 @@ function mount() {
       s.open=true;accountWatch();
     } else if (act==='close' || act==='minimize') {
       s.open=false;
-      if (act==='close') { s.dry=true;go('');s.tab=s.section;s.review=null;s.preview=null;s.summary=null; }
+      if (act==='close') {
+        if (s.section==='dms') reset('dms');
+        s.dry=true;go('');s.tab=s.section;s.review=null;s.preview=null;s.summary=null;
+      }
       accountWatch();
     } else if (act==='detect') syncAccount();
     else if (act==='dismiss') s.error='';
+    else if (act==='locate') {
+      ensureAccount();
+      const item=s.listRows.find(x=>x.id===id);
+      const row=dmCurrent(dmInbox(document,s.account),item);
+      row.scrollIntoView({block:'center'});
+      row.animate([{outline:'3px solid #ff4167'},{outline:'3px solid transparent'}],3000);
+      s.open=false;accountWatch();
+    }
     else if (act==='tab') {
       if (SECTIONS[key] && key!==s.section) reset(key);
       s.tab=key;go('');
@@ -2350,7 +2725,15 @@ function mount() {
         if (checked) s.selected.add(dataset.id);
         else s.selected.delete(dataset.id);
         focus+='[data-id="'+dataset.id+'"]';
-      } else if (name==='theme') pref(name,value);
+      } else if (name==='dmKind' && s.section==='dms') {
+        s.filters[value]=checked;
+        if (!checked) for (const x of s.items) if (x.kind===value) s.selected.delete(x.id);
+        s.offset=0;s.dry=true;
+        focus+='[value="'+value+'"]';
+      } else if (name==='checkProfiles') {
+        s.checkProfiles=checked;s.dry=true;
+      }
+      else if (name==='theme') pref(name,value);
       else if (name==='companion') pref(name,checked);
       else if (name==='notify') {
         const yes=checked && !!window.Notification && await Notification.requestPermission()==='granted';

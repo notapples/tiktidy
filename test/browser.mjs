@@ -149,6 +149,37 @@ function extraStates() {
     document.querySelector('[data-video-id]').append(b);
   }
 }
+function mockInbox() {
+  const list=document.createElement('div');
+  list.dataset.e2e='chat-list';
+  document.body.append(list);
+  for (const [i,name] of ['User','Account not found','@user8723401','User','River','Studio','User'].entries()) {
+    const row=document.createElement('div');
+    row.dataset.e2e='chat-list-item';
+    row.dataset.conversationId=String(900+i);
+    if (i===6) row.dataset.chatType='group';
+    row.innerHTML='<strong data-e2e="chat-name">'+name+'</strong><span>Account not found</span><button>More</button>';
+    if (i===5) row.insertAdjacentHTML('afterbegin','<a href="/@studio">Profile</a>');
+    list.append(row);
+    row.querySelector('button').onclick=()=>{
+      const menu=document.createElement('div');
+      menu.setAttribute('role','menu');
+      menu.innerHTML='<button>Delete chat</button>';
+      row.append(menu);
+      menu.firstChild.onclick=()=>{
+        menu.remove();
+        const dialog=document.createElement('div');
+        dialog.setAttribute('role','dialog');
+        dialog.innerHTML='<h2>Delete chat?</h2><button>Cancel</button><button>Delete</button>';
+        document.body.append(dialog);
+        dialog.lastChild.onclick=()=>{
+          dialog.remove();
+          row.remove();
+        };
+      };
+    };
+  }
+}
 const errors=[];
 let visits=0;
 await ctx.route('**/*',async route=>{
@@ -163,6 +194,8 @@ await ctx.route('**/*',async route=>{
     '<script>const key="sent:'+id+'", b=document.querySelector("button");if(localStorage.getItem(key))b.ariaLabel="Repost";b.onclick=()=>{localStorage.setItem(key,1+Number(localStorage.getItem(key)));b.ariaLabel="Repost"}</script>';
   }
   if (url.pathname.includes('/video/')) html+='<script>('+extraStates.toString()+')()</script>';
+  if (url.pathname==='/messages') html=nav+'<script>('+mockInbox.toString()+')()</script>';
+  if (url.pathname==='/@studio') html=nav+'<main><h2>Account not found</h2></main>';
   if (url.pathname.includes('/player/')) html='<p>Local preview fixture</p>';
   return route.fulfill({contentType:'text/html',body:'<!doctype html><html><body>'+html+'</body></html>'});
 });
@@ -305,6 +338,41 @@ try {
   await ui.getByText('Scan reposts').waitFor();
   assert.ok(await page.evaluate(()=>!Object.keys(localStorage).some(x=>x.startsWith('ts:'))));
   console.log('Verified paused reload, explicit recovery, export and clearing local data.');
+  await page.goto('https://www.tiktok.com/messages');
+  await open();
+  await ui.locator('.switch').click();
+  await nextScan();
+  assert.equal(await field('pick').count(),5);
+  const kind=key=>ui.locator('[name=dmKind][value="'+key+'"]');
+  await act('all');
+  await ui.locator('label:has([name=checkProfiles])').click();
+  assert.ok(await ui.locator('[data-act=review]').isDisabled());
+  await ui.locator('label:has([name=checkProfiles])').click();
+  await kind('deleted').uncheck();
+  await kind('deleted').check();
+  assert.equal(await ui.locator('[name=pick]:checked').count(),3);
+  await fit();
+  if (process.argv.includes('--dm-shot') || shots)
+    await ui.locator('.panel').screenshot({path:join('docs','dms.png'),animations:'disabled'});
+  await page.setViewportSize({width:390,height:800});await fit();
+  await page.setViewportSize({width:1040,height:820});
+  await act('review');
+  assert.match(await ui.locator('.panel').innerText(),/3 chats/);
+  await act('start');await ui.getByText('Dry run complete').waitFor();
+  const chats=page.locator('[data-conversation-id]');
+  assert.equal(await chats.count(),7);
+  await act('back');await act('none');
+  await field('pick').last().check();
+  await ui.locator('[data-act=locate]').last().click();
+  await act('open');
+  await ui.locator('label:has([name=dry])').click();await act('review');
+  assert.ok(await ui.locator('[data-act=start]').isDisabled());
+  await field('confirm').fill('DELETE');await act('start');
+  await ui.getByText('Batch results').waitFor({timeout:12000});
+  assert.match(await ui.locator('.panel').innerText(),/1 verified/);
+  assert.deepEqual(await chats.evaluateAll(els=>els.map(el=>el.dataset.conversationId)),['900','901','902','903','904','906']);
+  assert.ok(await page.evaluate(()=>!Object.keys(localStorage).some(x=>x.startsWith('ts:'))));
+  console.log('Verified DM profile scan, filters, responsive layout, dry run, confirmation, scoped chat removal and privacy.');
   assert.deepEqual(errors,[]);
   console.log('Passed isolated browser tests, including the packaged script, scoped selection, preview, filters, dry run, mock mutation and refresh, stop, confirmation, responsive layout and history.');
 } catch(error) {

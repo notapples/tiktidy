@@ -18,6 +18,7 @@ The browser suite looks for a local Brave or Chromium executable. Set `TIKTIDY_B
 | --- | --- |
 | `src/base.js` | Constants, target validation, typed errors and abortable waits |
 | `src/scan.js` | Identity, grids, infinite scrolling and metadata |
+| `src/dms.js` | Inbox rows, possible account states, optional profile checks and chat deletion |
 | `src/actions.js` | Detail and cinema controls and verification |
 | `src/model.js` | Selection, filtering, frozen plans and export formats |
 | `src/runtime.js` | Web Locks, challenge checks and working pages |
