@@ -138,8 +138,8 @@ function dmView(s) {
     div('bulk',btn('all','Select filtered ('+countText(s.filtered.length)+')',null,'text'),
       btn('none','Deselect all',null,'text'),spacer(),mini('Results stay in this tab')),
     itemList(s,s.filtered,'select',true),
-    bottom(h('strong','',countText(n)+' selected'),spacer(),txt('Delete chats','actionLabel'),
-      switcher('dry',s.dry,'Dry run'),btn('review',['Review',icon('arrow',16)],null,'primary',{disabled:!n || pending}))];
+    bottom(h('strong','',countText(n)+' selected'),spacer(),txt('Live deletion','actionLabel'),
+      btn('review',['Review',icon('arrow',16)],null,'primary',{disabled:!n || pending}))];
 }
 
 function libraryView(s) {
@@ -217,7 +217,7 @@ function reviewView(s) {
       action==='collect' && mini('Create a private Reposts collection on TikTok first. TikTidy keeps local links and adds Favorites. If private membership can’t be verified, the favorite may remain and the repost stays.'),
       recovery && warning('Interrupted batch. Only the remaining items are listed. Any uncertain item is excluded.'),
       warning(dryRun?'Simulation only. This lists the exact targets. No account changes or live eligibility checks.':
-        dm?'This removes the selected chats from your inbox. TikTidy cannot restore them. Results stay in this tab only.':
+        dm?'This permanently removes the selected chats from your inbox only. TikTidy cannot restore them. Results stay in this tab only.':
         deletion?'You are deleting '+n+'. Recovery may be limited or unavailable. Save any videos you want to keep first.':
         {private:'Sets the audience to Only you. People who could previously view these posts will lose access.',
          unrepost:'Removes your reposts. Original videos stay with their creators.',

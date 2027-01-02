@@ -398,21 +398,22 @@ try {
   await page.setViewportSize({width:1040,height:820});
   await act('review');
   assert.match(await ui.locator('.panel').innerText(),/3 chats/);
-  await act('start');await ui.getByText('Dry run complete').waitFor();
+  assert.ok(await ui.locator('[data-act=start]').isDisabled());
+  assert.equal(await field('confirm').count(),1);
   const chats=page.locator('[data-conversation-id]');
   assert.equal(await chats.count(),7);
   await act('back');await act('none');
   await field('pick').last().check();
   await ui.locator('[data-act=locate]').last().click();
   await act('open');
-  await ui.locator('label:has([name=dry])').click();await act('review');
+  assert.equal(await field('dry').count(),0);await act('review');
   assert.ok(await ui.locator('[data-act=start]').isDisabled());
   await field('confirm').fill('DELETE');await act('start');
   await ui.getByText('Batch results').waitFor({timeout:12000});
   assert.match(await ui.locator('.panel').innerText(),/1 verified/);
   assert.deepEqual(await chats.evaluateAll(els=>els.map(el=>el.dataset.conversationId)),['900','901','902','903','904','906']);
   assert.ok(await page.evaluate(()=>!Object.keys(localStorage).some(x=>x.startsWith('ts:'))));
-  console.log('Verified DM profile scan, filters, responsive layout, dry run, confirmation, scoped chat removal and privacy.');
+  console.log('Verified DM profile scan, filters, responsive layout, live review, confirmation, scoped chat removal and privacy.');
   assert.deepEqual(errors,[]);
   console.log('Passed isolated browser tests, including the packaged script, scoped selection, preview, filters, dry run, mock mutation and refresh, stop, confirmation, responsive layout and history.');
 } catch(error) {

@@ -156,7 +156,7 @@ function mount() {
   }
   function review(rows,action,dryRun,recovery=null) {
     if (!rows.length) throw new SweepError('layout','No unprocessed items remain. Discard the saved batch to archive its results.');
-    s.review={rows,action,dryRun,recovery,account:s.account};
+    s.review={rows,action,dryRun:action==='deleteChat' ? false : dryRun,recovery,account:s.account};
     s.summary=null;
     s.review.section=sectionOf(action);
     go('review');

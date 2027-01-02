@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- DM cleanup always reviews a live inbox deletion. Type DELETE and confirm to proceed. Video dry runs are unchanged.
+
 ## 0.3.2
 
 - Scroll through the desktop inbox, keep unique matches in memory and return to the original scroll position. Locate saved matches by restoring the list position and checking the conversation identity again.
